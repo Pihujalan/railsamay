@@ -212,7 +212,7 @@ export default function RunView(p: Props) {
           <section className="panel why-panel" data-weather-points={Object.keys(p.weather ?? {}).length} id="why-panel" ref={whyRef} aria-live="polite" aria-label="Why is it late">
             <div className="why">
               <h3>{(whyDelay ?? 0) > 0 ? `Why is it late at ${w.name}?` : `Why this time at ${w.name}?`}</h3>
-              {(() => { const t = inShort(p.results, w.seq, p.history, p.originReason); return t && parts.length > 0 ? <p className="in-short">{t}</p> : null; })()}
+              {(() => { const t = inShort(p.results, w.seq, p.history, p.originReason, { weather: p.weather, stretch: p.stretch }); return t && parts.length > 0 ? <p className="in-short">{t}</p> : null; })()}
               {parts.length === 0 && <p className="subline">No delay here.</p>}
               {(() => {
                 // Long journeys: show the big moves in order, fold the small ones so the reason is easy to find.
@@ -222,7 +222,7 @@ export default function RunView(p: Props) {
                     <div className="cause-name">{x.label}</div>
                     <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
                     <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
-                    <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "feed" ? partEvidence(x.label, x.minutes, p.results, p.history) ?? "Live feed" : x.kind === "expected" ? "Estimate" : x.reason}{x.kind === "reported" ? " · staff report" : ""}</div>
+                    <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "reported" ? x.reason : partEvidence(x.label, x.minutes, p.results, p.history, { weather: p.weather, stretch: p.stretch, originReason: p.originReason, expected: x.kind === "expected" })}{x.kind === "reported" ? " · confirmed by station staff" : ""}</div>
                   </div>
                 );
                 const small = parts.filter((x) => !big(x));

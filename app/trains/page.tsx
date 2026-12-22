@@ -27,10 +27,10 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
     const st = (stops ?? []).filter((s: any) => s.train === t).map((s: any) => `${s.station} ${s.stations?.name}`).join(" ");
     return `${t} ${name} ${st}`.toLowerCase().includes(ql);
   };
-  const live = (runs ?? []).filter((r: any) => r.kind === "live" && match(r.train));
+  const allLive = (runs ?? []).filter((r: any) => r.kind === "live");
   const replays = (runs ?? []).filter((r: any) => r.kind === "replay").sort((a: any, b: any) => (b.created_at ?? "").localeCompare(a.created_at ?? "")).slice(0, 3);
   const cards = await Promise.all(
-    live.map(async (r: any) => {
+    allLive.map(async (r: any) => {
       const b = await loadRun(sb, r.id);
       const last = b?.results.at(-1);
       const now = nowMinutes(r.run_date);
@@ -41,7 +41,8 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
     }),
   );
   // Yesterday's runs only when the feed or staff gave real times; the full real past runs are under Replay.
-  const shownCards = cards.filter((c) => c.r.run_date === todayIST() || (c.sum?.realStops ?? 0) > 0);
+  // The search only filters this list; the Track form above always offers every run.
+  const shownCards = cards.filter((c) => match(c.r.train) && (c.r.run_date === todayIST() || (c.sum?.realStops ?? 0) > 0));
   const staff = profile && ["station_master", "supervisor", "admin"].includes(profile.role);
   const formTrains = (trains ?? []).map((t) => ({
     number: t.number,

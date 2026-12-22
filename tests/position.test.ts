@@ -60,16 +60,26 @@ describe("partEvidence", () => {
   ] as any;
   const hist = { 2: { median: 4, p25: 0, p75: 8, samples: 20 }, 3: { median: 21, p25: 10, p75: 30, samples: 20 } } as any;
   it("says a stretch loss is normal when it matches past runs", () => {
-    expect(partEvidence("B to C", 19, res, hist)).toBe("Usual here");
+    expect(partEvidence("B to C", 19, res, hist)).toBe("Likely: a usually slow stretch (about 17 min on most days)");
   });
   it("says when a stretch is worse than usual", () => {
-    expect(partEvidence("A to B", 12, res, hist)).toBe("8 min worse than usual");
+    expect(partEvidence("A to B", 12, res, hist)).toBe("Likely: a usually slow stretch, but 8 min more than usual, cause not known yet");
   });
   it("describes a long stop", () => {
-    expect(partEvidence("At B", 14, res, hist)).toBe("Long stop");
+    expect(partEvidence("At B", 14, res, hist)).toBe("Likely: a longer halt than scheduled (14 min extra)");
   });
-  it("stays quiet without enough history", () => {
-    expect(partEvidence("A to B", 5, res, {})).toBeNull();
+  it("says plainly when nothing explains a step", () => {
+    expect(partEvidence("A to B", 5, res, {})).toBe("Slower than the timetable here, cause not known yet");
+  });
+  it("names fog at the station when the weather shows it", () => {
+    expect(partEvidence("A to B", 9, res, hist, { weather: { 2: { code: 45, visibility: 200, hour: "06:00" } } })).toBe("Likely: fog near B");
+  });
+  it("names the late incoming train for a late start", () => {
+    expect(partEvidence("Left A", 20, res, hist, { originReason: "Incoming train 12015 reached A late" })).toBe("Likely: incoming train 12015 reached A late");
+  });
+  it("credits spare timetable minutes when time is made up", () => {
+    const r2 = [{ seq: 1, name: "A", schedDep: 600 }, { seq: 2, name: "B", schedArr: 660 }] as any;
+    expect(partEvidence("A to B", -8, r2, {}, { stretch: { 1: { medianRun: 50, samples: 20 } } })).toBe("Made up time: the timetable has spare minutes here");
   });
 });
 describe("partEvidence at an early arrival", () => {

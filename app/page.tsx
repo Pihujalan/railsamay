@@ -5,6 +5,7 @@ import JourneyTrack from "@/components/JourneyTrack";
 import { inShort } from "@/lib/inshort";
 import { fmt } from "@/lib/cascade";
 import { trainPosition } from "@/lib/position";
+import { weatherAlong } from "@/lib/weather";
 import { startTour } from "@/app/actions";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { delayText, summarize } from "@/lib/summary";
@@ -25,13 +26,15 @@ async function rightNow() {
       const b = await loadRun(db, r.id);
       if (!b) return null;
       const now = nowMinutes(r.run_date);
-      return { id: r.id, date: r.run_date as string, train: r.train, name: r.trains?.name ?? "", from: b.results[0]?.name, to: b.results.at(-1)?.name, results: b.results, history: b.history, now, ...summarize(b.results, now, r.status) };
+      return { id: r.id, date: r.run_date as string, train: r.train, name: r.trains?.name ?? "", from: b.results[0]?.name, to: b.results.at(-1)?.name, results: b.results, history: b.history, stretch: b.stretch, originReason: b.originReason, coords: b.coords, now, ...summarize(b.results, now, r.status) };
     }));
     const all = rows.filter((x): x is NonNullable<typeof x> => Boolean(x));
     // Featured: a train with real live times, running now if possible, else the latest real run.
     const score = (x: (typeof all)[number]) => (x.realStops > 0 ? 1000 : 0) + (x.date === today ? 100 : 0) + (x.state === "moving" || x.state === "at" || x.state === "about_to_reach" ? 50 : 0) + x.realStops;
     const featured = [...all].sort((a, b) => score(b) - score(a))[0];
-    return { board: all.filter((x) => x.date === today), featured: featured && featured.realStops > 0 ? featured : null };
+    const f = featured && featured.realStops > 0 ? featured : null;
+    const weather = f ? await weatherAlong(f.results, f.coords, f.date) : {};
+    return { board: all.filter((x) => x.date === today), featured: f ? { ...f, weather } : null };
   } catch {
     return { board: [], featured: null };
   }
@@ -40,7 +43,7 @@ async function rightNow() {
 function Featured({ f }: { f: NonNullable<Awaited<ReturnType<typeof rightNow>>["featured"]> }) {
   const pos = trainPosition(f.results, f.now);
   const ref = f.results[pos.next ?? pos.at];
-  const sentence = inShort(f.results, ref.seq, f.history);
+  const sentence = inShort(f.results, ref.seq, f.history, f.originReason, { weather: f.weather, stretch: f.stretch });
   const real = (x: string | null) => x === "feed" || x === "reported";
   const lastSeq = [...f.results].reverse().find((r) => real(r.arrStatus) || real(r.depStatus));
   const lastDep = lastSeq ? real(lastSeq.depStatus) : false;

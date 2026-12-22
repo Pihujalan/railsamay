@@ -166,9 +166,9 @@ export function computeRun(
 
 const reasonFor = (r: Report | undefined, fallbackExpected: string, minutes: number): Pick<Part, "kind" | "reason" | "reportedBy"> => {
   if (!r) return { kind: "expected", reason: fallbackExpected };
-  if (r.source === "live_feed") return { kind: "feed", reason: "Cause not reported (live feed)", reportedBy: "live_feed" };
+  if (r.source === "live_feed") return { kind: "feed", reason: "Cause not known yet", reportedBy: "live_feed" };
   if (minutes <= 0) return { kind: "reported", reason: "Time recovered", reportedBy: "station_master" };
-  return { kind: "reported", reason: r.reason || "Carried over, no new cause", reportedBy: "station_master" };
+  return { kind: "reported", reason: r.reason || "Late running from earlier stations", reportedBy: "station_master" };
 };
 
 // Split the delay at one halt into parts that add up exactly.

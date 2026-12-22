@@ -45,32 +45,63 @@ export function likelyFactors(o: {
   return out.sort((x, y) => y.weight - x.weight).slice(0, 4).map(({ weight: _w, ...f }) => f);
 }
 
-// One line of evidence for a live-feed part of the breakdown, so a delay with no reported cause
-// still says whether it is normal for that stretch. Uses the median arrival delay at each halt
-// over real past runs; never states a cause.
-export function partEvidence(label: string, minutes: number, results: HaltResult[], history: HaltStats): string | null {
+// The likely reason for one step of the breakdown when no station staff report covers it.
+// Built only from real evidence: the incoming train, the timetable, past runs and weather.
+// Phrased as likely, never as confirmed; when nothing explains a step it says so plainly.
+export function partEvidence(
+  label: string,
+  minutes: number,
+  results: HaltResult[],
+  history: HaltStats,
+  more: { weather?: Record<number, Weather>; stretch?: StretchStats; originReason?: string; expected?: boolean } = {},
+): string {
+  const wx = (seq?: number) => {
+    const w = seq === undefined ? undefined : more.weather?.[seq];
+    if (!w) return null;
+    return WX[w.code] ?? (w.visibility !== null && w.visibility < 1000 ? "Low visibility" : null);
+  };
+  const left = label.match(/^Left (.+)$/);
+  if (left) {
+    if (minutes <= 0) return "Left on time";
+    if (more.originReason) return `Likely: ${more.originReason.charAt(0).toLowerCase()}${more.originReason.slice(1)}`;
+    const w = wx(results[0]?.seq);
+    return w ? `Likely: ${w.toLowerCase()} at ${left[1]}` : "Late start, cause not known yet";
+  }
   const at = label.match(/^At (.+)$/);
   if (at) {
     const h = results.find((r) => r.name === at[1]);
     const early = h?.arrDelay != null && h.arrDelay < 0 ? -h.arrDelay : 0;
-    if (early > 0 && minutes > 0) {
+    if (minutes <= 0) return "Made up time with a shorter halt";
+    if (early > 0) {
       const extra = minutes - Math.min(early, minutes);
-      return extra >= 2 ? `Arrived early, then left ${extra} min late` : "Arrived early and waited";
+      return extra >= 2 ? `Arrived early, then left ${extra} min late` : "Arrived early and waited for its departure time";
     }
-    if (minutes >= 2) return "Long stop";
-    if (minutes <= -2) return "Short stop";
-    return null;
+    const w = wx(h?.seq);
+    return w ? `Likely: ${w.toLowerCase()} at ${at[1]}` : `Likely: a longer halt than scheduled (${minutes} min extra)`;
   }
   const span = label.match(/^(.+) to (.+)$/);
-  if (!span) return null;
+  if (!span) return minutes > 0 ? "Cause not known yet" : "Made up time";
   const ia = results.findIndex((r) => r.name === span[1]);
   const ib = results.findIndex((r) => r.name === span[2]);
-  if (ia < 0 || ib <= ia) return null;
-  const ha = ia === 0 ? { median: 0, samples: Infinity } : history[results[ia].seq];
-  const hb = history[results[ib].seq];
-  if (!ha || !hb || ha.samples < 10 || hb.samples < 10) return null;
-  const usual = hb.median - ha.median;
-  const diff = minutes - usual;
-  if (Math.abs(diff) <= 3) return "Usual here";
-  return diff > 3 ? `${diff} min worse than usual` : `${-diff} min better than usual`;
+  const ha = ia === 0 ? { median: 0, samples: Infinity } : ia > 0 ? history[results[ia].seq] : undefined;
+  const hb = ib > 0 ? history[results[ib].seq] : undefined;
+  const usual = ha && hb && ha.samples >= 10 && hb.samples >= 10 && ib > ia ? hb.median - ha.median : null;
+  // Spare minutes in the timetable, for a single stretch with enough real running times.
+  const st = ia >= 0 && ib === ia + 1 ? more.stretch?.[results[ia].seq] : undefined;
+  const a = results[ia], b = results[ib];
+  const slack = st && st.samples >= 5 && a?.schedDep != null && b?.schedArr != null ? b.schedArr - a.schedDep - st.medianRun : null;
+  if (minutes < 0) {
+    if (slack !== null && slack >= 3) return more.expected ? "Expected to make up time: the timetable has spare minutes here" : "Made up time: the timetable has spare minutes here";
+    if (usual !== null && usual < 0) return more.expected ? "Expected to make up time, as on most days" : "Made up time, as on most days";
+    return more.expected ? "Expected to make up time" : "Made up time here";
+  }
+  const w = wx(b?.seq) ?? wx(a?.seq);
+  if (w && !more.expected) return `Likely: ${w.toLowerCase()} near ${span[2]}`;
+  if (usual !== null && usual >= 3) {
+    if (more.expected) return `Expected: this stretch is usually slow (about ${usual} min)`;
+    const diff = minutes - usual;
+    return diff > 3 ? `Likely: a usually slow stretch, but ${diff} min more than usual, cause not known yet` : `Likely: a usually slow stretch (about ${usual} min on most days)`;
+  }
+  if (more.expected) return "Expected from past runs";
+  return usual !== null ? "Slower than usual here, cause not known yet" : "Slower than the timetable here, cause not known yet";
 }

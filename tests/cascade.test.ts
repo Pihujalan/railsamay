@@ -72,11 +72,11 @@ describe("sources and edge cases", () => {
     expect(res.find((r) => r.code === "AWR")!.arrDelay).toBe(28);
   });
 
-  it("feed-only delay says the cause was not reported", () => {
+  it("feed-only delay is marked as not yet known, never as a confirmed cause", () => {
     const feed: Report = { seq: by("RE"), kind: "dep", at: toMinutes("08:20"), source: "live_feed" };
     const res = computeRun(halts, [feed]);
     const parts = breakdown(res, by("RE"), "dep");
-    expect(parts.some((p) => p.reason.startsWith("Cause not reported"))).toBe(true);
+    expect(parts.some((p) => p.kind === "feed" && p.reason === "Cause not known yet")).toBe(true);
     expect(parts.reduce((s, p) => s + p.minutes, 0)).toBe(33);
   });
 
@@ -179,6 +179,6 @@ describe("inShort", () => {
     const res = computeRun(halts, [delhi, alwar]);
     const s = inShort(res, by("JP"), {})!;
     expect(s.startsWith("29 min late.")).toBe(true);
-    expect(s).toMatch(/\(staff report\)/);
+    expect(s).toContain("confirmed by station staff");
   });
 });
