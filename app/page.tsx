@@ -78,10 +78,11 @@ export default async function Home() {
             <Link href="/login" className="btn-ghost">Sign in with email</Link>
           </div>
         </div>
-        <QuickSignIn />
+        <div className="hidden md:block"><QuickSignIn /></div>
       </section>
 
       {featured && <Featured f={featured} />}
+      <div className="md:hidden"><QuickSignIn /></div>
 
       <section className="grid gap-3 md:grid-cols-3" aria-label="What it does">
         <div className="panel p-4"><b>Passengers</b><p className="subline mt-1">Expected arrival at your stop, the usual range, a breakdown of every minute, and an alert when it moves.</p></div>
