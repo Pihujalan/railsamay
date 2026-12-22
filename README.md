@@ -1,4 +1,4 @@
-# WhyLate
+# RailSamay
 
 Train delay tracker for Indian Railways that explains *why* a train is late, station by station.
 Built for the Atobic Forward Deployed Engineer assignment (Dec 2026).

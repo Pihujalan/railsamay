@@ -55,7 +55,7 @@ export default async function Insights({ params }: { params: Promise<{ train: st
         </div>
       )}
       {(bt ?? []).length > 0 && (
-        <p className="text-xs text-slate-500">Fair test (built on the earlier runs, tested on the later runs): {(bt ?? []).map((b) => `${b.method === "whylate" ? "WhyLate" : "carry delay forward"} mean error ${Number(b.mae)} min, ${b.within_10 ?? "?"}% within 10 min, ${b.runs} test runs`).join(" vs ")}.</p>
+        <p className="text-xs text-slate-500">Fair test (built on the earlier runs, tested on the later runs): {(bt ?? []).map((b) => `${b.method === "railsamay" ? "RailSamay" : "carry delay forward"} mean error ${Number(b.mae)} min, ${b.within_10 ?? "?"}% within 10 min, ${b.runs} test runs`).join(" vs ")}.</p>
       )}
     </div>
   );

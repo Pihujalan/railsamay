@@ -1,7 +1,7 @@
 import { computeRun, type Halt, type Report, type StretchStats } from "./cascade";
 
 // Turn real past runs into (1) median running time per stretch, (2) delay range per halt,
-// (3) an honest backtest: does WhyLate beat simply carrying today's delay forward?
+// (3) an honest backtest: does RailSamay beat simply carrying today's delay forward?
 export type PastRun = { runDate: string; byseq: Record<number, { arr: number | null; dep: number | null }> }; // delays in minutes
 
 const pct = (xs: number[], p: number) => {
@@ -45,19 +45,19 @@ export function backtest(halts: Halt[], runs: PastRun[]) {
   const cut = Math.max(1, Math.floor(sorted.length * 2 / 3));
   const trainSet = sorted.slice(0, cut), testSet = sorted.slice(cut);
   const st = buildStretchOnly(halts, trainSet);
-  const errs = { carry_forward: [] as number[], whylate: [] as number[] };
+  const errs = { carry_forward: [] as number[], railsamay: [] as number[] };
   for (const r of testSet) {
     const midDep = r.byseq[mid.seq]?.dep, actual = r.byseq[last.seq]?.arr;
     if (midDep == null || actual == null || mid.schedDep === null) continue;
     const rep: Report = { seq: mid.seq, kind: "dep", at: mid.schedDep + midDep, source: "live_feed" };
     const res = computeRun(halts, [rep], st);
     const predicted = res[res.length - 1].arrDelay ?? 0;
-    errs.whylate.push(Math.abs(predicted - actual));
+    errs.railsamay.push(Math.abs(predicted - actual));
     errs.carry_forward.push(Math.abs(midDep - actual));
   }
   const mae = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
   const within10 = (xs: number[]) => (xs.length ? Math.round((xs.filter((x) => x <= 10).length / xs.length) * 100) : null);
-  return (["carry_forward", "whylate"] as const).map((method) => ({
+  return (["carry_forward", "railsamay"] as const).map((method) => ({
     method, mae: mae(errs[method]), within_10: within10(errs[method]), runs: errs[method].length, train_runs: trainSet.length,
   }));
 }

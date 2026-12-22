@@ -4,7 +4,7 @@ import "./globals.css";
 import { signOut } from "./actions";
 import { currentUser } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "WhyLate", description: "When your train arrives, and why it is late", manifest: "/manifest.json", icons: "/icon.svg" };
+export const metadata: Metadata = { title: "RailSamay", description: "When your train arrives, and why it is late", manifest: "/manifest.json", icons: "/icon.svg" };
 export const viewport: Viewport = { themeColor: "#4f46e5", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -21,7 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
           <nav className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 text-sm">
             <Link href={user ? "/trains" : "/"} className="flex items-center gap-2 font-bold text-indigo-700">
-              <img src="/icon.svg" alt="" className="h-6 w-6" /> WhyLate
+              <img src="/icon.svg" alt="" className="h-6 w-6" /> RailSamay
             </Link>
             <div className="ml-auto flex items-center gap-3">
               {user && <Link href="/trains" className="hover:text-indigo-700">Trains</Link>}

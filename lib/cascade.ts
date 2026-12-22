@@ -1,4 +1,4 @@
-// WhyLate delay cascade: derive expected times and a "Why late?" breakdown
+// RailSamay delay cascade: derive expected times and a "Why late?" breakdown
 // from the real timetable plus real reported times. Pure functions, no I/O.
 //
 // Time unit: minutes after 00:00 IST on the run's start date (day 1).

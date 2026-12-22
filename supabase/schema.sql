@@ -1,4 +1,4 @@
--- WhyLate database: tables, permissions (Row Level Security) and real timetable seed.
+-- RailSamay database: tables, permissions (Row Level Security) and real timetable seed.
 -- Paste this whole file into the Supabase SQL Editor and press Run, once.
 
 create extension if not exists pgcrypto;
@@ -143,7 +143,7 @@ create table if not exists public.push_subscriptions (
 );
 create table if not exists public.backtest (
   train text not null references public.trains(number) on delete cascade,
-  method text not null,                 -- 'carry_forward' or 'whylate'
+  method text not null,                 -- 'carry_forward' or 'railsamay'
   mae numeric not null,                 -- mean absolute error at the destination, minutes
   runs int not null,
   computed_at timestamptz not null default now(),

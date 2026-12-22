@@ -25,7 +25,7 @@ export default async function Admin() {
         <ul className="text-xs text-slate-600">{(trains ?? []).map((x) => <li key={x.number}>{x.number} {x.name}: {x.source}, {t(x.fetched_at)}</li>)}</ul>
         <AdminLoad />
         {(bt ?? []).length > 0 && (
-          <ul className="text-xs text-slate-600">{(bt ?? []).map((b) => <li key={b.train + b.method}>{b.train} {b.method === "whylate" ? "WhyLate" : "carry delay forward"}: mean error {Number(b.mae)} min, {b.within_10 ?? "?"}% within 10 min, {b.train_runs ?? "?"} earlier runs to build, {b.runs} later runs to test</li>)}</ul>
+          <ul className="text-xs text-slate-600">{(bt ?? []).map((b) => <li key={b.train + b.method}>{b.train} {b.method === "railsamay" ? "RailSamay" : "carry delay forward"}: mean error {Number(b.mae)} min, {b.within_10 ?? "?"}% within 10 min, {b.train_runs ?? "?"} earlier runs to build, {b.runs} later runs to test</li>)}</ul>
         )}
       </section>
 

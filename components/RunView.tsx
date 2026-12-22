@@ -141,9 +141,9 @@ export default function RunView(p: Props) {
         </ol>
       </div>
 
-      {bt.whylate && bt.carry_forward && (
+      {bt.railsamay && bt.carry_forward && (
         <p className="text-xs text-slate-500">
-          Accuracy check: built from {bt.whylate.trainRuns ?? "?"} earlier real runs, tested on {bt.whylate.runs} later ones. WhyLate&apos;s error at the destination averages {bt.whylate.mae} min ({bt.whylate.within10 ?? "?"}% within 10 min), against {bt.carry_forward.mae} min ({bt.carry_forward.within10 ?? "?"}%) for simply carrying the current delay forward.
+          Accuracy check: built from {bt.railsamay.trainRuns ?? "?"} earlier real runs, tested on {bt.railsamay.runs} later ones. RailSamay&apos;s error at the destination averages {bt.railsamay.mae} min ({bt.railsamay.within10 ?? "?"}% within 10 min), against {bt.carry_forward.mae} min ({bt.carry_forward.within10 ?? "?"}%) for simply carrying the current delay forward.
         </p>
       )}
 

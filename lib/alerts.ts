@@ -53,7 +53,7 @@ export async function fanOut(runId: string) {
 async function push(userId: string, title: string, body: string, url: string) {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
   if (!pub || !priv) return; // push not set up yet: the in-app bell still has the alert
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:whylate@example.com", pub, priv);
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:railsamay@example.com", pub, priv);
   const db = adminClient();
   const { data: subs } = await db.from("push_subscriptions").select("*").eq("user_id", userId);
   for (const s of subs ?? []) {

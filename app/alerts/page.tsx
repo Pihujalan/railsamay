@@ -17,7 +17,7 @@ export default async function Alerts() {
       <section className="card space-y-2">
         <h2 className="font-semibold">Phone alerts</h2>
         <PushToggle publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
-        <p className="text-xs text-slate-500">On iPhone, add WhyLate to your Home Screen first (Share, Add to Home Screen), then turn alerts on. Every alert also appears below.</p>
+        <p className="text-xs text-slate-500">On iPhone, add RailSamay to your Home Screen first (Share, Add to Home Screen), then turn alerts on. Every alert also appears below.</p>
       </section>
       <section className="card space-y-2">
         <h2 className="font-semibold">Saved trips</h2>
