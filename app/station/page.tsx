@@ -46,6 +46,11 @@ export default async function Station({ searchParams }: { searchParams: Promise<
       sortKey: due,
       runDate: r.run_date,
       defaultAt: replay ? Math.max(...b.reports.map((x) => x.at), h.expArr ?? h.expDep ?? 0) : now!,
+      // Prefill: a time the live feed already has, else the expected time on a replay, else the clock now.
+      defaultArr: h.arrReport ? h.arrReport.at : replay ? (h.expArr ?? 0) : now!,
+      defaultDep: h.depReport ? h.depReport.at : replay ? (h.expDep ?? 0) : now!,
+      srcArr: h.arrReport ? (h.arrReport.source === "live_feed" ? "live feed" : "earlier report") : replay ? "expected time" : "clock now",
+      srcDep: h.depReport ? (h.depReport.source === "live_feed" ? "live feed" : "earlier report") : replay ? "expected time" : "clock now",
     });
   }
   rows.sort((a, b) => a.sortKey - b.sortKey);
@@ -85,7 +90,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
       )}
       {tour && tourRun && (
         <div className="tour" role="note">
-          <b>Tour, step 2 of 3: you are the Jaipur station master.</b> The demo replay is selected. Choose <b>Departure</b>, type a time about 30 minutes after the scheduled 10:45, tap a reason, press <b>Check impact</b>, then <b>Submit report</b>.
+          <b>Tour, step 2 of 3: you are the Jaipur station master.</b> The demo replay is selected and the departure time is filled in. To make the train late, tap <b>Change time</b> and set about 30 minutes after the scheduled 10:45, tap what happened, then <b>Confirm departure</b>.
           <form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><button className="btn-primary mt-2">Next: see it as the passenger</button></form>
         </div>
       )}

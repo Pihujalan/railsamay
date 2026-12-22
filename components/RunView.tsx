@@ -34,7 +34,7 @@ type Props = {
   savedSeqs: number[];
   initialStop?: number;
   initialWhy?: number; // open the 'why late' breakdown at this halt (deep link from an alert)
-  lastReport: { source: string; enteredAt: string | null; seq: number } | null;
+  lastReport: { source: string; enteredAt: string | null; seq: number; kind?: string; at?: number } | null;
   nowMin: number | null;
   backtest: { method: string; mae: number; runs: number; within10: number | null; trainRuns: number | null }[];
   predictions: { seq: number; kind: string; predicted: string | null; actual: string }[];
@@ -132,8 +132,8 @@ export default function RunView(p: Props) {
             <div>
               {p.lastReport && lastName ? (
                 <>
-                  <b>Last update: {lastName}</b>
-                  <small>{p.lastReport.source === "station_master" ? "Station staff" : "Live feed"}{p.lastReport.enteredAt ? ` at ${clock(p.lastReport.enteredAt)} IST` : ""} · {realHalts.length} of {p.results.length} stops have real times</small>
+                  <b>Last update: {p.lastReport.kind === "dep" ? "left" : "reached"} {lastName}{p.lastReport.at != null ? ` at ${fmt(p.lastReport.at)}` : ""}</b>
+                  <small>{p.lastReport.source === "station_master" ? "Reported by station staff" : "From the live feed"}{p.lastReport.enteredAt ? `, entered ${clock(p.lastReport.enteredAt)} IST` : ""} · {realHalts.length} of {p.results.length} stops have real times</small>
                 </>
               ) : (
                 <>
@@ -149,7 +149,7 @@ export default function RunView(p: Props) {
             results={p.results}
             nowMin={p.nowMin}
             destSeq={dest}
-            lastUpdate={p.lastReport && lastName ? `${p.lastReport.source === "station_master" ? "station staff" : "live feed"} at ${lastName}${p.lastReport.enteredAt ? `, entered ${clock(p.lastReport.enteredAt)} IST` : ""}` : null}
+            lastUpdate={p.lastReport && lastName ? `${p.lastReport.kind === "dep" ? "left" : "reached"} ${lastName}${p.lastReport.at != null ? ` at ${fmt(p.lastReport.at)}` : ""} (${p.lastReport.source === "station_master" ? "station staff" : "live feed"})` : null}
           />
           <div className="panel-head">
             <h3>Journey timetable</h3>

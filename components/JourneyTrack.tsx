@@ -72,7 +72,7 @@ export default function JourneyTrack({ results, nowMin, destSeq, lastUpdate }: {
                 )}
                 <span className="jt-dot" aria-hidden="true">{st === "current" && pos.next === null ? "🚆" : ""}</span>
                 <span className="jt-name">{r.name}</span>
-                <span className="jt-time">{fmt(t)}{r.seq === destSeq ? " · your stop" : ""}</span>
+                <span className="jt-time">{i > 0 && i < results.length - 1 && (r.depStatus === "reported" || r.depStatus === "feed") ? `arr ${fmt(r.expArr)} · dep ${fmt(r.expDep)}` : fmt(t)}{r.seq === destSeq ? " · your stop" : ""}</span>
                 {label && <span className="jt-label">{label}</span>}
               </li>
             );

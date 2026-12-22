@@ -8,6 +8,7 @@ export type Row = {
   schedArr: number | null; schedDep: number | null; expArr: string; expDep: string;
   arrDelay: number | null; depDelay: number | null; arrDone: boolean; depDone: boolean;
   arrSource: string | null; depSource: string | null; runDate: string; defaultAt: number;
+  defaultArr: number; defaultDep: number; srcArr: string; srcDep: string;
 };
 export type HistoryItem = { id: number; when: string; train: string; kind: string; at: string; reason: string | null; note: string | null; corrected: boolean; replay: boolean };
 
@@ -25,7 +26,9 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
   const [pick, setPick] = useState(() => Math.max(0, rows.findIndex((r) => r.runId === initial?.runId)));
   const row = rows[pick];
   const [kind, setKind] = useState<"arr" | "dep">(initial?.kind ?? (row && row.schedArr === null ? "dep" : "arr"));
-  const start = row ? toDateTime(row.runDate, row.defaultAt) : { date: "", time: "" };
+  const pre = (r: Row, k: "arr" | "dep") => toDateTime(r.runDate, k === "arr" ? r.defaultArr : r.defaultDep);
+  const start = row ? pre(row, initial?.kind ?? (row.schedArr === null ? "dep" : "arr")) : { date: "", time: "" };
+  const [editing, setEditing] = useState(false);
   const [date, setDate] = useState(start.date);
   const [time, setTime] = useState(start.time);
   const [reason, setReason] = useState(initial?.reason ?? "");
@@ -46,12 +49,13 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
 
   function choose(i: number) {
     const r = rows[i]; setPick(i);
-    const s = toDateTime(r.runDate, r.defaultAt); setDate(s.date); setTime(s.time);
-    setKind(r.schedArr === null ? "dep" : r.arrDone && r.schedDep !== null ? "dep" : "arr");
+    const k = r.schedArr === null ? "dep" : r.arrDone && r.schedDep !== null ? "dep" : "arr";
+    const s = pre(r, k); setDate(s.date); setTime(s.time); setKind(k); setEditing(false);
     reset();
   }
   function reset() { setPreview(null); setError(null); setOk(null); setConfirm(false); }
-  function now() { const s = toDateTime(row.runDate, row.defaultAt); setDate(s.date); setTime(s.time); reset(); }
+  function now() { const s = pre(row, kind); setDate(s.date); setTime(s.time); reset(); }
+  function pickKind(k: "arr" | "dep") { setKind(k); const s = pre(row, k); setDate(s.date); setTime(s.time); setEditing(false); reset(); }
 
   async function call(body: object) {
     const res = await fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ runId: row.runId, seq: row.seq, kind, at, reason: reason || null, note, ...body }) });
@@ -61,6 +65,18 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
     setBusy(true); setError(null); setOk(null);
     const { data } = await call({ preview: true });
     setPreview(data); setBusy(false);
+  }
+  // One tap: check the knock-on effect, then save straight away unless a reason or a warning needs the user.
+  async function confirmNow() {
+    setBusy(true); setError(null); setOk(null);
+    const { data } = await call({ preview: true });
+    setPreview(data);
+    const c = data?.check;
+    if (!c || c.errors?.length) { setBusy(false); return; }
+    if (c.needsReason && !reason) { setBusy(false); setError(`This station lost ${c.lostMinutes} min, so pick what happened, then confirm.`); return; }
+    if (c.warnings?.length && !confirm) { setBusy(false); setError("Please read the note above and tick Save anyway."); return; }
+    setBusy(false);
+    await save();
   }
   async function save() {
     setBusy(true); setError(null);
@@ -77,8 +93,8 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
   return (
     <div className="workspace">
       <section className="panel workpanel" aria-labelledby="report-h">
-        <h2 id="report-h">Submit station report</h2>
-        <p className="subline mb-4">Record a real arrival or departure. Later stations are recalculated before you save.</p>
+        <h2 id="report-h">Confirm a train at your station</h2>
+        <p className="subline mb-4">The time is filled in for you. Confirm it with one tap, or change it if the train moved at another time. A reason is asked only when your station lost more than 5 minutes.</p>
 
         <fieldset className="space-y-2">
           <legend className="label mb-1">Train</legend>
@@ -99,9 +115,17 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
 
         <div className="space-y-4">
           <div role="group" aria-label="What are you reporting?" className="segmented">
-            {row.schedArr !== null && <button type="button" aria-pressed={kind === "arr"} onClick={() => { setKind("arr"); reset(); }}>Arrival</button>}
-            {row.schedDep !== null && <button type="button" aria-pressed={kind === "dep"} onClick={() => { setKind("dep"); reset(); }}>Departure</button>}
+            {row.schedArr !== null && <button type="button" aria-pressed={kind === "arr"} onClick={() => pickKind("arr")}>Arrival</button>}
+            {row.schedDep !== null && <button type="button" aria-pressed={kind === "dep"} onClick={() => pickKind("dep")}>Departure</button>}
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 p-3">
+            <div>
+              <div className="text-sm text-slate-600">{kind === "arr" ? "Arrival" : "Departure"} time, filled in from the {kind === "arr" ? row.srcArr : row.srcDep}</div>
+              <div className="clock text-indigo-700">{time || "--:--"}</div>
+            </div>
+            <button type="button" className="btn-ghost" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Change time"}</button>
+          </div>
+          {editing && (
           <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <label className="flex flex-col gap-1"><span className="text-sm font-bold">Date</span>
               <input type="date" value={date} onChange={(e) => { setDate(e.target.value); reset(); }} className="input" required />
@@ -109,8 +133,9 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
             <label className="flex flex-col gap-1"><span className="text-sm font-bold">Actual time (IST, 24-hour)</span>
               <input type="time" value={time} onChange={(e) => { setTime(e.target.value); reset(); }} className="input" required />
             </label>
-            <button type="button" className="btn-ghost self-end" onClick={now}>{row.replay ? "Replay time" : "Now"}</button>
+            <button type="button" className="btn-ghost self-end" onClick={now}>Reset</button>
           </div>
+          )}
           {date !== row.runDate && <p className="subline">This is day {Math.round((Date.parse(date) - Date.parse(row.runDate)) / 86400000) + 1} of the journey that started on {row.runDate}.</p>}
 
           <div>
@@ -136,8 +161,8 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
           {error && <p className="text-sm font-bold text-rose-700" role="alert">{error}</p>}
           {ok && <p className="rounded-md bg-emerald-100 p-3 text-sm text-emerald-800" role="status">{ok}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-ghost" onClick={check} disabled={busy || !date || !time}>Check impact</button>
-            <button type="button" className="btn-primary" onClick={save} disabled={busy || !preview || preview.check?.errors?.length > 0 || (needsReason && !reason) || (reviewer && !row.replay)}>{done ? "Save correction" : "Submit report"}</button>
+            <button type="button" className="btn-primary" onClick={confirmNow} disabled={busy || !date || !time || (reviewer && !row.replay)}>{done ? `Correct ${kind === "arr" ? "arrival" : "departure"} to ${time}` : `Confirm ${kind === "arr" ? "arrival" : "departure"} at ${time}`}</button>
+            <button type="button" className="btn-ghost" onClick={check} disabled={busy || !date || !time}>Check impact first</button>
             {reviewer && !row.replay && <span className="subline self-center">Reviewer accounts submit on replays only.</span>}
           </div>
         </div>
