@@ -232,7 +232,7 @@ export default function RunView(p: Props) {
                     {parts.map((x, i) => (big(x) ? row(x, i) : null))}
                     {small.length > 0 && (
                       <details className="cause-more">
-                        <summary>{small.length} smaller changes of under 5 min each, {mins(net)} in all</summary>
+                        <summary>{small.length} small changes ({mins(net)})</summary>
                         {parts.map((x, i) => (big(x) ? null : row(x, i)))}
                       </details>
                     )}
