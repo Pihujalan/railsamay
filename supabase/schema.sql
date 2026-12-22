@@ -232,6 +232,13 @@ begin
   update public.api_usage set used = used + 1 where month = p_month and used < p_cap returning used into v;
   return coalesce(v, -1);   -- -1 means the cap is reached
 end $$;
+-- Explicit grants, because newer Supabase projects no longer expose new tables to the API by default.
+-- Row Level Security (enabled on every table below) still decides which rows each user can touch.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on function public.is_admin(), public.my_role(), public.can_report(uuid, int), public.ensure_runs() to authenticated, service_role;
+grant execute on function public.bump_api_usage(text, int) to service_role;
 revoke execute on function public.bump_api_usage(text, int) from public, anon, authenticated;
 
 -- ---------- Row Level Security ----------
@@ -410,3 +417,6 @@ insert into public.train_stops (train, seq, station, day, sched_arr, sched_dep, 
 on conflict (train, seq) do nothing;
 
 select public.ensure_runs();
+
+-- Check: should show 3 trains and their stops.
+select (select count(*) from public.trains) as trains, (select count(*) from public.train_stops) as stops, (select count(*) from public.train_runs) as runs;
