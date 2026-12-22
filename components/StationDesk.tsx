@@ -207,9 +207,9 @@ function History({ items }: { items: HistoryItem[] }) {
       <h3 id="hist-h">Recent reports</h3>
       {items.length === 0 && <p className="subline">No staff reports here yet.</p>}
       {items.slice(0, 4).map((x) => (
-        <div key={x.id} className="row-item block">
-          <div className="subline">{x.when} · {x.train}{x.replay ? " · replay" : ""}</div>
+        <div key={x.id} className="border-b border-slate-200 py-2 last:border-0">
           <b>{x.corrected ? "Corrected" : "Reported"} {x.kind === "arr" ? "arrival" : "departure"} {x.at}</b>
+          <div className="subline">{x.train} · {x.when}</div>
           {(x.reason || x.note) && <p className="subline">{[x.reason, x.note].filter(Boolean).join(" · ")}</p>}
         </div>
       ))}
