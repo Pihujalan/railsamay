@@ -138,3 +138,18 @@ describe("backtest", () => {
     expect(wl.mae).not.toBeNull();
   });
 });
+
+import { syntheticRun } from "../lib/synthetic";
+describe("synthetic runs", () => {
+  it("are deterministic, never leave early, and look like a train", () => {
+    const a = syntheticRun("12015", "2026-12-10", halts), b = syntheticRun("12015", "2026-12-10", halts);
+    expect(a).toEqual(b);
+    for (const h of halts) {
+      const x = a.byseq[h.seq];
+      if (x?.dep != null) expect(x.dep).toBeGreaterThanOrEqual(0);
+      if (x?.arr != null) expect(x.arr).toBeGreaterThanOrEqual(-4);
+      if (x?.arr != null) expect(x.arr).toBeLessThan(180);
+    }
+    expect(Object.keys(a.byseq).length).toBe(halts.length);
+  });
+});

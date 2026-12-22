@@ -130,8 +130,8 @@ export async function startReplay(form: FormData) {
   for (const h of hist ?? []) {
     const s = bySeq[h.seq];
     if (!s) continue;
-    if (h.arr_delay != null && s.sched_arr != null) rows.push({ run_id: run.id, seq: h.seq, kind: "arr", actual_at: isoOf(s.sched_arr + h.arr_delay, date), source: "live_feed", note: `Real recorded time, run of ${date}` });
-    if (h.dep_delay != null && s.sched_dep != null && h.seq < upto) rows.push({ run_id: run.id, seq: h.seq, kind: "dep", actual_at: isoOf(s.sched_dep + h.dep_delay, date), source: "live_feed", note: `Real recorded time, run of ${date}` });
+    if (h.arr_delay != null && s.sched_arr != null) rows.push({ run_id: run.id, seq: h.seq, kind: "arr", actual_at: isoOf(s.sched_arr + h.arr_delay, date), source: "live_feed", note: h.synthetic ? `Synthetic run for ${date} (real data too thin)` : `Real recorded time, run of ${date}` });
+    if (h.dep_delay != null && s.sched_dep != null && h.seq < upto) rows.push({ run_id: run.id, seq: h.seq, kind: "dep", actual_at: isoOf(s.sched_dep + h.dep_delay, date), source: "live_feed", note: h.synthetic ? `Synthetic run for ${date} (real data too thin)` : `Real recorded time, run of ${date}` });
   }
   if (rows.length) await db.from("run_events").insert(rows);
   redirect(`/run/${run.id}`);

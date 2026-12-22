@@ -12,7 +12,8 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
   const { sb, user, profile } = await currentUser();
   await sb.rpc("ensure_runs");
   const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, status, trains(name)").order("run_date", { ascending: false });
-  const { data: hist } = await sb.from("history_runs").select("train, run_date");
+  const { data: hist } = await sb.from("history_runs").select("train, run_date, synthetic");
+  const synthetic = new Set((hist ?? []).filter((h: any) => h.synthetic).map((h: any) => `${h.train}:${h.run_date}`));
   const pastDates: Record<string, string[]> = {};
   for (const h of hist ?? []) (pastDates[h.train] ??= []).includes(h.run_date) || pastDates[h.train].push(h.run_date);
   const { data: trains } = await sb.from("trains").select("number, name, source");
@@ -80,7 +81,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         <form action={startReplay} className="grid gap-2 sm:grid-cols-4">
           <select name="train" className="input" aria-label="Train">{(trains ?? []).map((t) => <option key={t.number} value={t.number}>{t.number} {t.name}</option>)}</select>
           <select name="date" className="input" required aria-label="Real past run date">
-            {Object.entries(pastDates).flatMap(([t, ds]) => ds.sort().reverse().map((d) => <option key={t + d} value={d}>{t} · {d}</option>))}
+            {Object.entries(pastDates).flatMap(([t, ds]) => ds.sort().reverse().map((d) => <option key={t + d} value={d}>{t} · {d}{synthetic.has(`${t}:${d}`) ? " (synthetic)" : ""}</option>))}
           </select>
           <select name="upto" className="input" defaultValue="5" aria-label="Replay real times up to">
             {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>Up to halt {i + 1}</option>)}

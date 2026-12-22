@@ -17,10 +17,11 @@ const isReal = (s: string | null) => s === "reported" || s === "feed";
 type Props = {
   runId: string;
   train: { number: string; name: string; source: string };
-  run: { simulated: boolean; date: string; kind: string; replayOf: string | null; status: string; exception: string | null; feedCheckedAt: string | null };
+  run: { simulated: boolean; date: string; kind: string; replayOf: string | null; replaySynthetic?: boolean; status: string; exception: string | null; feedCheckedAt: string | null };
   results: HaltResult[];
   originReason?: string;
   historyRuns: number;
+  syntheticRuns?: number;
   savedSeqs: number[];
   initialStop?: number;
   initialWhy?: number; // open the 'why late' breakdown at this halt (deep link from an alert)
@@ -91,7 +92,9 @@ export default function RunView(p: Props) {
       <Link href="/trains" className="text-sm font-bold text-indigo-700 underline">← All trains</Link>
       {p.run.kind === "replay" && (
         <div className="rounded-lg bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200" role="note">
-          {p.run.simulated ? <><b>Simulation on a real run</b> of {p.run.replayOf}: real recorded times up to where the replay starts, plus delays added by staff.</> : <><b>Replay of the real run</b> on {p.run.replayOf}: real recorded times up to where the replay starts.</>} Only you can see it. Add a delay from the Station desk.
+          {p.run.replaySynthetic
+            ? <><b>Replay of a synthetic run</b> for {p.run.replayOf}: there was too little real data for that day, so these times are generated to look like a typical run, and labelled as such.{p.run.simulated ? " Delays added by staff are shown on top." : ""}</>
+            : p.run.simulated ? <><b>Simulation on a real run</b> of {p.run.replayOf}: real recorded times up to where the replay starts, plus delays added by staff.</> : <><b>Replay of the real run</b> on {p.run.replayOf}: real recorded times up to where the replay starts.</>} Only you can see it. Add a delay from the Station desk.
         </div>
       )}
       {p.run.exception && <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200" role="alert">Live feed reports: {p.run.exception}. Expected times may not apply.</div>}
@@ -117,7 +120,7 @@ export default function RunView(p: Props) {
               ) : (
                 <>
                   <b>No real update yet</b>
-                  <small>{d.arrStatus === "history" ? `Estimates use the median of ${p.historyRuns} real past runs.` : "Times follow the timetable until the first report."}</small>
+                  <small>{d.arrStatus === "history" ? `Estimates use the median of ${p.historyRuns} past runs${p.syntheticRuns ? ` (${p.syntheticRuns} labelled synthetic, because real data is thin)` : ""}.` : "Times follow the timetable until the first report."}</small>
                 </>
               )}
               {stale && <small className="font-bold text-amber-800">No fresh data for 45+ min, so treat these as estimates.</small>}
@@ -187,7 +190,7 @@ export default function RunView(p: Props) {
                 {d.range && <span className="subline">Usually {fmt(d.range.low)} to {fmt(d.range.high)}</span>}
               </div>
               <p className="subline mt-2">
-                Source: {destStatus === "reported" ? `station staff at ${d.name}` : destStatus === "feed" ? `live feed at ${d.name}` : destStatus === "history" ? `median of ${d.range?.samples ?? p.historyRuns} real past runs` : p.lastReport && lastName ? `estimate from the last real update at ${lastName}` : "timetable"}
+                Source: {destStatus === "reported" ? `station staff at ${d.name}` : destStatus === "feed" ? `live feed at ${d.name}` : destStatus === "history" ? `median of ${d.range?.samples ?? p.historyRuns} past runs${p.syntheticRuns ? `, ${p.syntheticRuns} of them labelled synthetic` : ""}` : p.lastReport && lastName ? `estimate from the last real update at ${lastName}` : "timetable"}
               </p>
               <button
                 className={`${saved ? "btn-ghost" : "btn-primary"} mt-3 w-full`}

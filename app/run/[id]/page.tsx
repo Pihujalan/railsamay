@@ -20,10 +20,11 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     <RunView
       runId={id}
       train={{ number: b.train.number, name: b.train.name, source: b.train.source }}
-      run={{ simulated: r.kind === "replay" && b.reports.some((x) => x.source === "station_master"), date: r.run_date, kind: r.kind, replayOf: r.replay_of, status: r.status, exception: r.exception, feedCheckedAt: r.feed_checked_at }}
+      run={{ simulated: r.kind === "replay" && b.reports.some((x) => x.source === "station_master"), date: r.run_date, kind: r.kind, replayOf: r.replay_of, replaySynthetic: b.replaySynthetic, status: r.status, exception: r.exception, feedCheckedAt: r.feed_checked_at }}
       results={b.results}
       originReason={b.originReason}
       historyRuns={b.historyRuns}
+      syntheticRuns={b.syntheticRuns}
       savedSeqs={(trips ?? []).map((t) => t.dest_seq)}
       initialStop={stop ? Number(stop) : undefined}
       initialWhy={why ? Number(why) : undefined}

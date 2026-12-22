@@ -74,6 +74,8 @@ create table if not exists public.history_runs (
   dep_delay int,
   primary key (train, run_date, seq)
 );
+-- Labelled synthetic runs fill in only where real history is thin; never used in the accuracy check.
+alter table public.history_runs add column if not exists synthetic boolean not null default false;
 create table if not exists public.stretch_stats (
   train text not null references public.trains(number) on delete cascade,
   from_seq int not null,

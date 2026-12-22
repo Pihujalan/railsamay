@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import type { Halt } from "@/lib/cascade";
 import { parseLive, parseTimetable, QuotaReached, railradar } from "@/lib/railradar";
 import { minutesOf, todayIST } from "@/lib/run";
-import { buildStats, type PastRun } from "@/lib/stats";
+import { backtest, buildStats, type PastRun } from "@/lib/stats";
+import { syntheticRun } from "@/lib/synthetic";
 import { adminClient } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -13,7 +14,7 @@ export const maxDuration = 300;
 export async function POST(req: Request) {
   const { profile } = await currentUser();
   if (profile?.role !== "admin") return NextResponse.json({ error: "Admins only." }, { status: 403 });
-  const { trains = ["12015", "12016", "12956"], days = 28, timetable = true } = await req.json().catch(() => ({}));
+  const { trains = ["12015", "12016", "12956"], days = 28, timetable = true, synthetic = null } = await req.json().catch(() => ({}));
   const db = adminClient();
   const log: string[] = [];
   try {
@@ -35,12 +36,18 @@ export async function POST(req: Request) {
           log.push(`${train}: timetable loaded, ${tt.stops.length} halts`);
         }
       }
+      if (synthetic) {
+        // No RailRadar calls in this mode: only fill (or clear) labelled synthetic runs, then rebuild.
+        await fillSynthetic(db, train, synthetic === "fill", log);
+        await rebuild(db, train, log);
+        continue;
+      }
       // Real past runs.
       const { data: stops } = await db.from("train_stops").select("seq, station, sched_arr, sched_dep, min_dwell").eq("train", train).order("seq");
       const halts: Halt[] = (stops ?? []).map((s: any) => ({ seq: s.seq, code: s.station, name: s.station, schedArr: s.sched_arr, schedDep: s.sched_dep, minDwell: s.min_dwell }));
       const seqByCode = Object.fromEntries(halts.map((h) => [h.code, h]));
       const past: PastRun[] = [];
-      for (let d = 1; d <= Number(days); d++) {
+      for (let d = 1; d <= (timetable && Number(days) === 0 ? 0 : Number(days)); d++) {
         const runDate = new Date(Date.parse(todayIST()) - d * 86400000).toISOString().slice(0, 10);
         const r = await railradar(`/trains/${train}/live`, { date: runDate, haltsOnly: "true" });
         if (!r.ok) { log.push(`${train} ${runDate}: no data (HTTP ${r.status})`); continue; }
@@ -55,19 +62,10 @@ export async function POST(req: Request) {
         }
         if (Object.keys(byseq).length) {
           past.push({ runDate, byseq });
-          await db.from("history_runs").upsert(Object.entries(byseq).map(([seq, v]) => ({ train, run_date: runDate, seq: Number(seq), arr_delay: v.arr, dep_delay: v.dep })));
+          await db.from("history_runs").upsert(Object.entries(byseq).map(([seq, v]) => ({ train, run_date: runDate, seq: Number(seq), arr_delay: v.arr, dep_delay: v.dep, synthetic: false })));
         }
       }
-      const { data: hist } = await db.from("history_runs").select("*").eq("train", train);
-      const all: Record<string, PastRun> = {};
-      for (const h of hist ?? []) (all[h.run_date] ??= { runDate: h.run_date, byseq: {} }).byseq[h.seq] = { arr: h.arr_delay, dep: h.dep_delay };
-      const stats = buildStats(halts, Object.values(all));
-      await db.from("stretch_stats").delete().eq("train", train);
-      await db.from("halt_stats").delete().eq("train", train);
-      if (stats.stretch.length) await db.from("stretch_stats").insert(stats.stretch.map((s) => ({ train, ...s })));
-      if (stats.haltStats.length) await db.from("halt_stats").insert(stats.haltStats.map((s) => ({ train, ...s })));
-      for (const b of stats.backtest) if (b.mae !== null) await db.from("backtest").upsert({ train, method: b.method, mae: b.mae, within_10: b.within_10, runs: b.runs, train_runs: b.train_runs, computed_at: new Date().toISOString() });
-      log.push(`${train}: ${Object.keys(all).length} real past runs stored; backtest ${stats.backtest.map((b) => `${b.method} MAE ${b.mae ?? "n/a"} min, ${b.within_10 ?? "n/a"}% within 10 min (${b.train_runs} earlier runs to build, ${b.runs} later runs to test)`).join(", ")}`);
+      await rebuild(db, train, log);
     }
   } catch (e) {
     if (e instanceof QuotaReached) log.push(`Stopped: ${e.message}`);
@@ -75,4 +73,53 @@ export async function POST(req: Request) {
   }
   await db.rpc("ensure_runs");
   return NextResponse.json({ log });
+}
+
+async function haltsOf(db: ReturnType<typeof adminClient>, train: string): Promise<Halt[]> {
+  const { data: stops } = await db.from("train_stops").select("seq, station, sched_arr, sched_dep, min_dwell").eq("train", train).order("seq");
+  return (stops ?? []).map((s: any) => ({ seq: s.seq, code: s.station, name: s.station, schedArr: s.sched_arr, schedDep: s.sched_dep, minDwell: s.min_dwell }));
+}
+
+// Fill: only when a train has fewer than 10 real past runs, add synthetic runs for days with no real data,
+// up to 21 runs in all. Clear: delete every synthetic run for the train.
+async function fillSynthetic(db: ReturnType<typeof adminClient>, train: string, fill: boolean, log: string[]) {
+  if (!fill) {
+    await db.from("history_runs").delete().eq("train", train).eq("synthetic", true);
+    log.push(`${train}: synthetic runs removed`);
+    return;
+  }
+  const { data: hist } = await db.from("history_runs").select("run_date, synthetic").eq("train", train);
+  const real = new Set((hist ?? []).filter((h) => !h.synthetic).map((h) => h.run_date));
+  const synth = new Set((hist ?? []).filter((h) => h.synthetic).map((h) => h.run_date));
+  if (real.size >= 10) { log.push(`${train}: ${real.size} real past runs, enough, so no synthetic runs added`); return; }
+  const halts = await haltsOf(db, train);
+  let added = 0;
+  for (let d = 1; d <= 28 && real.size + synth.size + added < 21; d++) {
+    const runDate = new Date(Date.parse(todayIST()) - d * 86400000).toISOString().slice(0, 10);
+    if (real.has(runDate) || synth.has(runDate)) continue;
+    const run = syntheticRun(train, runDate, halts);
+    await db.from("history_runs").upsert(Object.entries(run.byseq).map(([seq, v]) => ({ train, run_date: runDate, seq: Number(seq), arr_delay: v.arr, dep_delay: v.dep, synthetic: true })));
+    added++;
+  }
+  log.push(`${train}: ${real.size} real past runs, so ${added} labelled synthetic runs added (${synth.size + added} synthetic in all)`);
+}
+
+// Rebuild the estimates from all past runs, but run the accuracy check on REAL runs only.
+async function rebuild(db: ReturnType<typeof adminClient>, train: string, log: string[]) {
+  const halts = await haltsOf(db, train);
+  const { data: hist } = await db.from("history_runs").select("*").eq("train", train);
+  const all: Record<string, PastRun & { synthetic: boolean }> = {};
+  for (const h of hist ?? []) (all[h.run_date] ??= { runDate: h.run_date, byseq: {}, synthetic: !!h.synthetic }).byseq[h.seq] = { arr: h.arr_delay, dep: h.dep_delay };
+  const runs = Object.values(all);
+  const realRuns = runs.filter((r) => !r.synthetic);
+  const stats = buildStats(halts, runs);
+  await db.from("stretch_stats").delete().eq("train", train);
+  await db.from("halt_stats").delete().eq("train", train);
+  if (stats.stretch.length) await db.from("stretch_stats").insert(stats.stretch.map((s) => ({ train, ...s })));
+  if (stats.haltStats.length) await db.from("halt_stats").insert(stats.haltStats.map((s) => ({ train, ...s })));
+  await db.from("backtest").delete().eq("train", train);
+  const bt = realRuns.length >= 6 ? backtest([...halts].sort((a, b) => a.seq - b.seq), realRuns) : [];
+  for (const b of bt) if (b.mae !== null) await db.from("backtest").insert({ train, method: b.method, mae: b.mae, within_10: b.within_10, runs: b.runs, train_runs: b.train_runs, computed_at: new Date().toISOString() });
+  log.push(`${train}: ${realRuns.length} real and ${runs.length - realRuns.length} synthetic past runs; ` +
+    (bt.length ? `accuracy check on real runs only: ${bt.map((b) => `${b.method} mean error ${b.mae ?? "n/a"} min, ${b.within_10 ?? "n/a"}% within 10 min`).join(", ")}` : "too few real runs for an honest accuracy check"));
 }

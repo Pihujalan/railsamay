@@ -20,6 +20,8 @@ export type RunBundle = {
   stretch: StretchStats;
   history: HaltStats;
   originReadyAt: { at: number; reason: string } | null;
+  syntheticRuns: number; // past runs behind the estimates that are labelled synthetic
+  replaySynthetic: boolean; // this replay copies a synthetic run
 };
 
 export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[] = []): Promise<RunBundle | null> {
@@ -67,6 +69,12 @@ export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[]
     history = Object.fromEntries(built.haltStats.map((r) => [r.seq, { median: r.median_delay, p25: r.p25, p75: r.p75, samples: r.samples }]));
   }
 
+  // How many of the past runs behind the estimates are labelled synthetic (only used where real history is thin).
+  const { data: dates } = await sb.from("history_runs").select("run_date, synthetic").eq("train", run.train);
+  const synthDates = new Set((dates ?? []).filter((d: any) => d.synthetic).map((d: any) => d.run_date));
+  const syntheticRuns = synthDates.size;
+  const replaySynthetic = run.kind === "replay" && !!run.replay_of && synthDates.has(run.replay_of);
+
   // Rake link: if the incoming train (same train set) is late into our origin, we can't leave on time.
   let originReadyAt: { at: number; reason: string } | null = null;
   const incoming = train?.return_train;
@@ -97,6 +105,8 @@ export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[]
     stretch,
     history,
     originReadyAt,
+    syntheticRuns,
+    replaySynthetic,
   };
 }
 

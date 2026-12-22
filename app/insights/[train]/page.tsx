@@ -10,7 +10,7 @@ export default async function Insights({ params }: { params: Promise<{ train: st
     sb.from("train_stops").select("seq, station, sched_arr, sched_dep, stations(name)").eq("train", train).order("seq"),
     sb.from("stretch_stats").select("*").eq("train", train),
     sb.from("halt_stats").select("*").eq("train", train),
-    sb.from("history_runs").select("run_date, seq, arr_delay").eq("train", train),
+    sb.from("history_runs").select("run_date, seq, arr_delay, synthetic").eq("train", train),
     sb.from("backtest").select("*").eq("train", train),
   ]);
   const name = (seq: number) => (stops ?? []).find((s: any) => s.seq === seq) as any;
@@ -22,11 +22,12 @@ export default async function Insights({ params }: { params: Promise<{ train: st
   const max = Math.max(5, ...bars.map((b) => Math.abs(b.change)));
   const last = (stops ?? []).at(-1) as any;
   const worst = (hist ?? []).filter((h) => h.seq === last?.seq && h.arr_delay != null).sort((x, y) => (y.arr_delay ?? 0) - (x.arr_delay ?? 0)).slice(0, 5);
-  const runs = new Set((hist ?? []).map((h) => h.run_date)).size;
+  const runs = new Set((hist ?? []).filter((h) => !h.synthetic).map((h) => h.run_date)).size;
+  const synth = new Set((hist ?? []).filter((h) => h.synthetic).map((h) => h.run_date)).size;
   return (
     <div className="space-y-5">
       <h1 className="text-xl font-bold">{train} {t?.name}: where it usually loses time</h1>
-      <p className="text-sm text-slate-600">From {runs} real past runs (RailRadar). This shows <b>where</b> time is lost or gained, not <b>why</b>: with this few runs we can&apos;t prove a cause. Reasons come only from station staff.</p>
+      <p className="text-sm text-slate-600">From {runs} real past runs (RailRadar){synth ? ` and ${synth} labelled synthetic runs, added because real data is thin` : ""}. This shows <b>where</b> time is lost or gained, not <b>why</b>: with this few runs we can&apos;t prove a cause. Reasons come only from station staff.</p>
       {bars.length === 0 && <p className="card text-sm">No real history loaded yet.</p>}
       <div className="card space-y-2">
         {bars.map((b) => (
