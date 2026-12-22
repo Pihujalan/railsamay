@@ -252,3 +252,6 @@ button { cursor: pointer; }
 
 /* Guided tour banner */
 .tour { border: 2px solid var(--deep); background: var(--pale); border-radius: 9px; padding: 12px 14px; font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+
+.cause-more { margin-top: 0.25rem; }
+.cause-more > summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--muted, #5b6b6a); padding: 0.4rem 0; }

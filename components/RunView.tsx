@@ -235,14 +235,31 @@ export default function RunView(p: Props) {
               <h3>{(whyDelay ?? 0) > 0 ? `Why is it late at ${w.name}?` : `Why this time at ${w.name}?`}</h3>
               <p className="lead">How the {isReal(whyWhich === "arr" ? w.arrStatus : w.depStatus) ? "real" : "expected"} {whyWhich === "arr" ? "arrival" : "departure"} delay adds up.</p>
               {parts.length === 0 && <p className="subline">No delay here.</p>}
-              {parts.map((x, i) => (
-                <div key={i} className="cause">
-                  <div className="cause-name">{x.label}</div>
-                  <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
-                  <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
-                  <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "feed" ? "Real time from the live feed, no cause given" : x.reason}{x.kind === "reported" ? " · reported by station staff" : ""}</div>
-                </div>
-              ))}
+              {(() => {
+                // Long journeys: show the big moves in order, fold the small ones so the reason is easy to find.
+                const big = (x: (typeof parts)[number]) => parts.length <= 6 || x.kind === "reported" || Math.abs(x.minutes) >= 5;
+                const row = (x: (typeof parts)[number], i: number) => (
+                  <div key={i} className="cause">
+                    <div className="cause-name">{x.label}</div>
+                    <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
+                    <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
+                    <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "feed" ? "Real time from the live feed" : x.reason}{x.kind === "reported" ? " · reported by station staff" : ""}</div>
+                  </div>
+                );
+                const small = parts.filter((x) => !big(x));
+                const net = small.reduce((t, x) => t + x.minutes, 0);
+                return (
+                  <>
+                    {parts.map((x, i) => (big(x) ? row(x, i) : null))}
+                    {small.length > 0 && (
+                      <details className="cause-more">
+                        <summary>{small.length} smaller changes of under 5 min each, {mins(net)} in all</summary>
+                        {parts.map((x, i) => (big(x) ? null : row(x, i)))}
+                      </details>
+                    )}
+                  </>
+                );
+              })()}
               {!hasStaffReason && (whyDelay ?? 0) > 0 && (
                 <p className="subline mt-2" style={{ color: "var(--amber)" }}>
                   <b>No reason reported yet.</b> Only station staff can confirm a cause{whyHistory ? `, and this train has no real update yet, so this is its usual delay from ${p.historyRuns} past runs` : ""}.
