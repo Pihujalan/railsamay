@@ -108,3 +108,21 @@ select id, 8, 'arr', now(), 'station_master', '00000000-0000-0000-0000-000000000
 update public.profiles set demo=false where id='00000000-0000-0000-0000-00000000000f';
 reset role;
 select demo as demo_flag_still_set from public.profiles where email='demo-sm@test';
+-- Reviewer accounts share replays: a demo passenger sees the demo station master's replay and can watch it,
+-- a demo supervisor can report on it, a regular user still sees nothing.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000010','demo-p@test'),('00000000-0000-0000-0000-000000000011','demo-sv@test');
+update public.profiles set demo=true where email='demo-p@test';
+update public.profiles set role='supervisor', demo=true where email='demo-sv@test';
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000010';
+select count(*) as shared_replays_seen_by_demo_passenger from public.train_runs where kind='replay';
+insert into public.saved_trips (user_id, run_id, dest_seq)
+select '00000000-0000-0000-0000-000000000010', id, 11 from public.train_runs where kind='replay' limit 1;
+\echo 'OK: demo passenger watches a shared replay'
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000011';
+insert into public.run_events (run_id, seq, kind, actual_at, source, entered_by)
+select id, 9, 'arr', now(), 'station_master', '00000000-0000-0000-0000-000000000011' from public.train_runs where kind='replay' limit 1;
+\echo 'OK: demo supervisor reported on a shared replay'
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000e';
+select count(*) as replays_seen_by_regular_user from public.train_runs where kind='replay';
+reset role;

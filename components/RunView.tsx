@@ -23,6 +23,7 @@ type Props = {
   historyRuns: number;
   syntheticRuns?: number;
   liveTracked?: boolean;
+  sharedReplay?: boolean; // one-click reviewer accounts share their replays
   liveList?: string[]; // false when this train is outside the live-feed polling list
   savedSeqs: number[];
   initialStop?: number;
@@ -98,7 +99,7 @@ export default function RunView(p: Props) {
         <div className="rounded-lg bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200" role="note">
           {p.run.replaySynthetic
             ? <><b>Replay of a synthetic run</b> for {p.run.replayOf}: there was too little real data for that day, so these times are generated to look like a typical run, and labelled as such.{p.run.simulated ? " Delays added by staff are shown on top." : ""}</>
-            : p.run.simulated ? <><b>Simulation on a real run</b> of {p.run.replayOf}: real recorded times up to where the replay starts, plus delays added by staff.</> : <><b>Replay of the real run</b> on {p.run.replayOf}: real recorded times up to where the replay starts.</>} Only you can see it. Add a delay from the Station desk.
+            : p.run.simulated ? <><b>Simulation on a real run</b> of {p.run.replayOf}: real recorded times up to where the replay starts, plus delays added by staff.</> : <><b>Replay of the real run</b> on {p.run.replayOf}: real recorded times up to where the replay starts.</>}{p.sharedReplay ? " Shared by the three one-click accounts, so the passenger can watch it while staff add delays." : " Only you can see it."} Add a delay from the Station desk.
         </div>
       )}
       {p.run.exception && <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200" role="alert">Live feed reports: {p.run.exception}. Expected times may not apply.</div>}

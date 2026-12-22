@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function RunPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ stop?: string; why?: string }> }) {
   const { id } = await params;
   const { stop, why } = await searchParams;
-  const { sb, user } = await currentUser();
+  const { sb, user, profile } = await currentUser();
   const b = await loadRun(sb, id);
   if (!b) notFound();
   const { data: trips } = await sb.from("saved_trips").select("dest_seq").eq("run_id", id).eq("user_id", user!.id);
@@ -32,6 +32,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       originReason={b.originReason}
       historyRuns={b.historyRuns}
       syntheticRuns={b.syntheticRuns}
+      sharedReplay={Boolean(profile?.demo)}
       liveTracked={liveTrainList().includes(b.train.number)}
       liveList={liveTrainList()}
       savedSeqs={(trips ?? []).map((t) => t.dest_seq)}

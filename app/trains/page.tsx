@@ -78,7 +78,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
 
       <section className="panel workpanel space-y-3">
         <h3>Replay a real past run</h3>
-        <p className="text-sm text-slate-600">Works even when no train is running. The real recorded times of that day are replayed up to a halt you choose; {staff ? "then add a delay as station staff and watch the cascade." : "staff accounts can then add a delay."} Replays are private to you.</p>
+        <p className="text-sm text-slate-600">Works even when no train is running. The real recorded times of that day are replayed up to a halt you choose; {staff ? "then add a delay as station staff and watch the cascade." : "staff accounts can then add a delay."} {profile?.demo ? "Replays made with the one-click accounts are shared by those three accounts, so you can watch a journey as the passenger and report on it as station staff." : "Replays are private to you."}</p>
         <ReplayForm trains={(trains ?? []).map((t) => ({
           number: t.number, name: t.name,
           stops: (stops ?? []).filter((x: any) => x.train === t.number).map((x: any) => ({ seq: x.seq, name: x.stations?.name ?? x.station })),

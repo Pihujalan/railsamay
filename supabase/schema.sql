@@ -194,9 +194,18 @@ language sql stable security definer set search_path = public as $$
   select role from public.profiles where id = auth.uid()
 $$;
 
+create or replace function public.sees_replay(p_owner uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  -- A replay is visible to its owner, and the one-click reviewer accounts share theirs with each other,
+  -- so a reviewer can watch a journey as the passenger and report on it as station staff.
+  select p_owner = auth.uid()
+      or (coalesce((select demo from public.profiles where id = auth.uid()), false)
+          and coalesce((select demo from public.profiles where id = p_owner), false))
+$$;
+
 -- Who may add a time at halt p_seq of run p_run:
 --   live runs:   admin or supervisor anywhere; a station master only at their assigned stations
---   replay runs: only the reviewer who owns the replay, and only with a staff role (same station rule)
+--   replay runs: the reviewer who owns the replay (reviewer accounts share theirs), staff role only (same station rule)
 --   one-click reviewer accounts (profiles.demo): replays only, never live runs
 create or replace function public.can_report(p_run uuid, p_seq int) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -205,7 +214,7 @@ language sql stable security definer set search_path = public as $$
     from public.train_runs r
     join public.train_stops s on s.train = r.train and s.seq = p_seq
     where r.id = p_run
-      and (r.kind = 'live' or r.owner = auth.uid())
+      and (r.kind = 'live' or public.sees_replay(r.owner))
       and not (r.kind = 'live' and coalesce((select p.demo from public.profiles p where p.id = auth.uid()), false))
       and (
         public.my_role() in ('admin','supervisor')
@@ -239,7 +248,7 @@ end $$;
 grant usage on schema public to anon, authenticated, service_role;
 grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
-grant execute on function public.is_admin(), public.my_role(), public.can_report(uuid, int), public.ensure_runs() to authenticated, service_role;
+grant execute on function public.is_admin(), public.my_role(), public.can_report(uuid, int), public.ensure_runs(), public.sees_replay(uuid) to authenticated, service_role;
 grant execute on function public.bump_api_usage(text, int) to service_role;
 revoke execute on function public.bump_api_usage(text, int) from public, anon, authenticated;
 
@@ -276,7 +285,7 @@ drop policy if exists read_stops on public.train_stops;
 create policy read_stops on public.train_stops for select to authenticated using (true);
 -- Live runs are public to signed-in users; a replay is visible only to the reviewer who made it.
 drop policy if exists read_runs on public.train_runs;
-create policy read_runs on public.train_runs for select to authenticated using (kind = 'live' or owner = auth.uid() or public.is_admin());
+create policy read_runs on public.train_runs for select to authenticated using (kind = 'live' or public.sees_replay(owner) or public.is_admin());
 drop policy if exists make_replay on public.train_runs;
 create policy make_replay on public.train_runs for insert to authenticated with check (kind = 'replay' and owner = auth.uid());
 drop policy if exists reset_replay on public.train_runs;
