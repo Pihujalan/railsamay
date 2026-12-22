@@ -72,3 +72,9 @@ describe("partEvidence", () => {
     expect(partEvidence("A to B", 5, res, {})).toBeNull();
   });
 });
+describe("partEvidence at an early arrival", () => {
+  it("explains waiting for the departure time", () => {
+    const res = [{ seq: 1, name: "A" }, { seq: 2, name: "B", arrDelay: -8 }] as any;
+    expect(partEvidence("At B", 14, res, {})).toBe("Arrived 8 min early and waited for its departure time, then left 6 min late");
+  });
+});

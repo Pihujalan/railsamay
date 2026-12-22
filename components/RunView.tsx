@@ -1,5 +1,6 @@
 "use client";
 import { likelyFactors, partEvidence, type Weather } from "@/lib/factors";
+import { inShort } from "@/lib/inshort";
 import JourneyTrack from "./JourneyTrack";
 import { delayText, summarize } from "@/lib/summary";
 import Link from "next/link";
@@ -236,6 +237,7 @@ export default function RunView(p: Props) {
             <div className="why">
               <h3>{(whyDelay ?? 0) > 0 ? `Why is it late at ${w.name}?` : `Why this time at ${w.name}?`}</h3>
               <p className="lead">How the {isReal(whyWhich === "arr" ? w.arrStatus : w.depStatus) ? "real" : "expected"} {whyWhich === "arr" ? "arrival" : "departure"} delay adds up.</p>
+              {(() => { const t = inShort(p.results, w.seq, p.history, p.originReason); return t && parts.length > 0 ? <p className="in-short"><b>In short:</b> {t}</p> : null; })()}
               {parts.length === 0 && <p className="subline">No delay here.</p>}
               {(() => {
                 // Long journeys: show the big moves in order, fold the small ones so the reason is easy to find.

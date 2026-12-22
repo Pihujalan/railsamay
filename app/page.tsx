@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import QuickSignIn from "@/components/QuickSignIn";
+import JourneyTrack from "@/components/JourneyTrack";
+import { inShort } from "@/lib/inshort";
+import { trainPosition } from "@/lib/position";
 import { startTour } from "@/app/actions";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { delayText, sourceText, summarize } from "@/lib/summary";
@@ -14,33 +17,57 @@ async function rightNow() {
   try {
     const db = adminClient();
     await db.rpc("ensure_runs");
-    const { data: runs } = await db.from("train_runs").select("id, train, run_date, status, trains(name)").eq("kind", "live").eq("run_date", todayIST()).order("train");
+    const today = todayIST();
+    const yesterday = new Date(Date.parse(today + "T12:00:00+05:30") - 86400000).toISOString().slice(0, 10);
+    const { data: runs } = await db.from("train_runs").select("id, train, run_date, status, trains(name)").eq("kind", "live").in("run_date", [today, yesterday]).order("train");
     const rows = await Promise.all((runs ?? []).map(async (r: any) => {
       const b = await loadRun(db, r.id);
       if (!b) return null;
-      return { id: r.id, train: r.train, name: r.trains?.name ?? "", from: b.results[0]?.name, to: b.results.at(-1)?.name, ...summarize(b.results, nowMinutes(r.run_date), r.status) };
+      const now = nowMinutes(r.run_date);
+      return { id: r.id, date: r.run_date as string, train: r.train, name: r.trains?.name ?? "", from: b.results[0]?.name, to: b.results.at(-1)?.name, results: b.results, history: b.history, now, ...summarize(b.results, now, r.status) };
     }));
-    return rows.filter((x): x is NonNullable<typeof x> => Boolean(x));
+    const all = rows.filter((x): x is NonNullable<typeof x> => Boolean(x));
+    // Featured: a train with real live times, running now if possible, else the latest real run.
+    const score = (x: (typeof all)[number]) => (x.realStops > 0 ? 1000 : 0) + (x.date === today ? 100 : 0) + (x.state === "moving" || x.state === "at" || x.state === "about_to_reach" ? 50 : 0) + x.realStops;
+    const featured = [...all].sort((a, b) => score(b) - score(a))[0];
+    return { board: all.filter((x) => x.date === today), featured: featured && featured.realStops > 0 ? featured : null };
   } catch {
-    return [];
+    return { board: [], featured: null };
   }
+}
+
+function Featured({ f }: { f: NonNullable<Awaited<ReturnType<typeof rightNow>>["featured"]> }) {
+  const pos = trainPosition(f.results, f.now);
+  const ref = f.results[pos.next ?? pos.at];
+  const sentence = inShort(f.results, ref.seq, f.history);
+  const lastSeq = [...f.results].reverse().find((r) => r.arrStatus === "feed" || r.depStatus === "feed" || r.arrStatus === "reported" || r.depStatus === "reported");
+  return (
+    <section className="panel workpanel feature-live" aria-labelledby="feat-h">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="feat-h" className="text-lg font-extrabold"><span className="live-dot" aria-hidden />{f.realStops > 0 && f.date === todayIST() ? "Live today" : "Latest real run"}: {f.train} {f.name}</h2>
+        <span className={`status ${(f.delay ?? 0) > 5 ? "" : "ok"}`}>{delayText(f.delay) || "On time"}</span>
+      </div>
+      <p className="subline">Real times from the live feed at {f.realStops} of {f.results.length} stops{lastSeq ? `, last at ${lastSeq.name}` : ""}. Everything after that is estimated from 28 days of real runs.</p>
+      <JourneyTrack results={f.results} nowMin={f.date === todayIST() ? f.now : null} destSeq={f.results.at(-1)!.seq} lastUpdate={null} />
+      {sentence && <p className="in-short"><b>Why:</b> {sentence}</p>}
+      <div className="flex flex-wrap gap-3">
+        <Link href={`/login?next=/run/${f.id}?why=${ref.seq}`} className="btn-primary">See every minute of this delay</Link>
+        <form action={startTour}><button className="btn-ghost">Or take the 2-minute tour</button></form>
+      </div>
+    </section>
+  );
 }
 
 export default async function Home() {
   const { user } = await currentUser();
   if (user) redirect("/trains");
-  const board = await rightNow();
+  const { board, featured } = await rightNow();
   return (
     <div className="space-y-8 py-4">
-      <section className="panel grid gap-6 p-6 md:grid-cols-[1.2fr_1fr] md:p-10">
+      <section className="panel grid gap-6 p-6 md:grid-cols-[1.2fr_1fr] md:p-8">
         <div className="space-y-4">
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-indigo-700 md:text-5xl">Know when your train arrives, and why it is late.</h1>
           <p className="text-lg text-slate-600">RailSamay turns real running times into an expected arrival at your stop. Tap any delay to see where every minute came from, and station staff can add the reason in one tap.</p>
-          <ul className="space-y-1 text-sm text-slate-700">
-            <li>• <b>Passengers:</b> expected arrival, the usual range, a breakdown of every minute, alerts when it moves.</li>
-            <li>• <b>Station staff:</b> enter a real time, see the knock-on effect on every later station before saving.</li>
-            <li>• <b>Real data:</b> 6 trains through Jaipur, 28 days of real runs, every time labelled with its source.</li>
-          </ul>
           <div className="flex flex-wrap gap-3">
             <form action={startTour}><button className="btn-primary">Take the 2-minute tour</button></form>
             <Link href="/signup" className="btn-ghost">Create account</Link>
@@ -48,6 +75,14 @@ export default async function Home() {
           </div>
         </div>
         <QuickSignIn />
+      </section>
+
+      {featured && <Featured f={featured} />}
+
+      <section className="grid gap-3 md:grid-cols-3" aria-label="What it does">
+        <div className="panel p-4"><b>Passengers</b><p className="subline mt-1">Expected arrival at your stop, the usual range, a breakdown of every minute, and an alert when it moves.</p></div>
+        <div className="panel p-4"><b>Station staff</b><p className="subline mt-1">Confirm a time in one tap, give a reason only when the station lost more than 5 minutes, and see the effect on every later station first.</p></div>
+        <div className="panel p-4"><b>Real data</b><p className="subline mt-1">6 trains through Jaipur, 28 days of real runs, live times every hour, and every time labelled with its source.</p></div>
       </section>
 
       {board.length > 0 && (

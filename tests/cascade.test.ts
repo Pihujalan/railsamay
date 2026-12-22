@@ -172,3 +172,14 @@ describe("a reported departure after an estimated arrival", () => {
     expect(parts.reduce((s, p) => s + p.minutes, 0)).toBe(ksg.arrDelay);
   });
 });
+
+import { inShort } from "../lib/inshort";
+describe("inShort", () => {
+  it("names the reported cause and the total", () => {
+    const res = computeRun(halts, [delhi, alwar]);
+    const s = inShort(res, by("JP"), {})!;
+    expect(s.startsWith("29 min late at Jaipur.")).toBe(true);
+    expect(s).toContain("staff reported fog");
+    expect(s).toContain("staff reported signal failure");
+  });
+});

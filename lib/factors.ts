@@ -51,6 +51,12 @@ export function likelyFactors(o: {
 export function partEvidence(label: string, minutes: number, results: HaltResult[], history: HaltStats): string | null {
   const at = label.match(/^At (.+)$/);
   if (at) {
+    const h = results.find((r) => r.name === at[1]);
+    const early = h?.arrDelay != null && h.arrDelay < 0 ? -h.arrDelay : 0;
+    if (early > 0 && minutes > 0) {
+      const extra = minutes - Math.min(early, minutes);
+      return `Arrived ${early} min early and waited for its departure time${extra >= 2 ? `, then left ${extra} min late` : ""}`;
+    }
     if (minutes >= 2) return `Stopped about ${minutes} min longer than the timetable allows`;
     if (minutes <= -2) return `Left ${-minutes} min sooner than the timetable, making up time`;
     return null;
