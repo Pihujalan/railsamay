@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fmt } from "@/lib/cascade";
-import { loadRun, nowMinutes } from "@/lib/run";
+import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -21,17 +21,27 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
     if (!b || !h) continue;
     const now = nowMinutes(r.run_date);
     const due = h.expArr ?? h.expDep ?? 0;
-    if (now > (h.expDep ?? due) + 120 || now < due - 1440) continue; // passed more than 2 h ago, or a day away
+    const leaves = h.expDep ?? due;
+    // Today's calls at this station (earlier and due), plus anything due within the next day.
+    if (r.run_date !== todayIST() && (now > leaves + 120 || now < due - 1440)) continue;
     const origin = h.seq === b.results[0].seq;
     const delay = origin ? h.depDelay : h.arrDelay;
     const st = origin ? h.depStatus : h.arrStatus;
-    rows.push({ id: r.id, train: r.train, name: (r as any).trains?.name, date: r.run_date, sched: origin ? h.schedDep : h.schedArr, exp: origin ? h.expDep : h.expArr, delay, st, seq: h.seq, status: r.status, due });
+    const realDep = h.depStatus === "feed" || h.depStatus === "reported";
+    const realArr = h.arrStatus === "feed" || h.arrStatus === "reported";
+    const gone = realDep || now > leaves + 3;
+    const state = h.expDep === null && (realArr || now > due + 3) ? `Arrived ${fmt(h.expArr)}${realArr ? "" : " (est.)"}`
+      : gone ? `Left ${fmt(h.expDep)}${realDep ? "" : " (est.)"}`
+      : now >= due ? "At the platform now (est.)"
+      : due - now <= 120 ? `Due in ${Math.max(1, Math.round(due - now))} min`
+      : `Due ${fmt(due)}`;
+    rows.push({ id: r.id, train: r.train, name: (r as any).trains?.name, date: r.run_date, sched: origin ? h.schedDep : h.schedArr, exp: origin ? h.expDep : h.expArr, delay, st, seq: h.seq, status: r.status, due, gone, state, platform: h.platform });
   }
   rows.sort((a, b) => a.due - b.due);
   const name = options.find(([c]) => c === station)?.[1];
   return (
     <div className="space-y-5">
-      <div className="intro"><h1>Station board</h1><p>Arrivals at one station, from real reports where there are any.</p></div>
+      <div className="intro"><h1>Station board</h1><p>Every train calling at one station today, with real times where the live feed or staff have them.</p></div>
       <section className="panel workpanel">
         <form className="mb-4 flex flex-wrap items-end gap-3">
           <label className="flex min-w-[220px] flex-1 flex-col gap-1">
@@ -41,22 +51,30 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
           <button className="btn-primary">Show board</button>
         </form>
         {rows.length === 0 ? (
-          <p className="subline py-6 text-center">No train is due at {name} in the next day.</p>
+          <p className="subline py-6 text-center">No train calls at {name} today or in the next day.</p>
         ) : (
-          <table className="board-table">
-            <caption className="sr-only">Trains at {name}</caption>
-            <thead><tr><th scope="col" className="w-[38%]">Train</th><th scope="col">Sched.</th><th scope="col">Real / est.</th><th scope="col" className="w-[24%]">Status</th></tr></thead>
-            <tbody>
-              {rows.map((x) => (
-                <tr key={x.id}>
-                  <td><Link href={`/run/${x.id}?stop=${x.seq}`} className="font-bold text-indigo-700 underline">{x.train}</Link><div className="subline">{x.name} · {x.date.slice(8)}/{x.date.slice(5, 7)}</div></td>
-                  <td className="tabular-nums">{fmt(x.sched)}</td>
-                  <td className="tabular-nums"><b>{fmt(x.exp)}</b><div className="subline">{x.st === "reported" ? "Staff report" : x.st === "feed" ? "Live feed" : x.st === "history" ? "Usual" : "Estimate"}</div></td>
-                  <td>{x.status === "cancelled" ? <span className="status bad">Cancelled</span> : <span className={`status ${(x.delay ?? 0) <= 5 ? "ok" : ""}`}>{(x.delay ?? 0) <= 0 ? "On time" : `${x.delay} min late`}</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            {[{ title: "Due", list: rows.filter((x) => !x.gone) }, { title: "Earlier today", list: rows.filter((x) => x.gone).reverse() }].map((g) => g.list.length > 0 && (
+              <div key={g.title} className="mb-4">
+                <h2 className="mb-2 text-base font-extrabold">{g.title}</h2>
+                <table className="board-table">
+                  <caption className="sr-only">{g.title} at {name}</caption>
+                  <thead><tr><th scope="col" className="w-[38%]">Train</th><th scope="col">Sched.</th><th scope="col">Real / est.</th><th scope="col" className="w-[26%]">Status</th></tr></thead>
+                  <tbody>
+                    {g.list.map((x) => (
+                      <tr key={x.id} className={x.gone ? "opacity-80" : ""}>
+                        <td><Link href={`/run/${x.id}?stop=${x.seq}&why=${x.seq}`} className="font-bold text-indigo-700 underline">{x.train}</Link><div className="subline">{x.name}{x.platform ? ` · PF ${x.platform}` : ""}</div></td>
+                        <td className="tabular-nums">{fmt(x.sched)}</td>
+                        <td className="tabular-nums"><b>{fmt(x.exp)}</b><div className="subline">{x.st === "reported" ? "Staff report" : x.st === "feed" ? "Live feed" : x.st === "history" ? "Usual" : "Estimate"}</div></td>
+                        <td>{x.status === "cancelled" ? <span className="status bad">Cancelled</span> : <span className={`status ${(x.delay ?? 0) <= 5 ? "ok" : ""}`}>{(x.delay ?? 0) <= 0 ? (x.delay ?? 0) < 0 ? `${-(x.delay ?? 0)} min early` : "On time" : `${x.delay} min late`}</span>}<div className="subline mt-1">{x.state}</div></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+            <p className="subline">Tap a train number to see why it is late at this station.</p>
+          </>
         )}
       </section>
     </div>
