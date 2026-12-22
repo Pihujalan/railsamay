@@ -20,7 +20,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
   if (!station) return <p className="card text-sm">No station is assigned to you yet. An admin assigns stations.</p>;
 
   await sb.rpc("ensure_runs");
-  const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, owner, trains(name)");
+  const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, owner, created_at, trains(name)");
   const rows = [];
   for (const r of runs ?? []) {
     const b = await loadRun(sb, r.id);
@@ -33,7 +33,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
     if (!replay && (now! < due - 480 || now! > (h.expDep ?? due) + 180)) continue;
     rows.push({
       runId: r.id,
-      label: `${r.train} ${(r as any).trains?.name}${replay ? ` · replay of real run ${r.replay_of}` : ` · ${r.run_date}`}`,
+      label: `${r.train} ${(r as any).trains?.name}${replay ? ` · replay of real run ${r.replay_of} · ${r.owner === user?.id ? "yours" : "shared"}, started ${new Date((r as any).created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}, ${b.reports.filter((x) => x.source === "station_master").length} staff reports` : ` · ${r.run_date}`}`,
       replay,
       seq: h.seq,
       name: h.name,
