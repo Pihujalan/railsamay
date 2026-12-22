@@ -154,7 +154,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
             <>
               {preview.impact.map((x: any) => (
                 <div key={x.name} className="row-item">
-                  <div><b>{x.name}</b><div className="subline">Expected arrival {x.expArr}</div></div>
+                  <div><b>{x.name}</b><div className="subline">Expected arrival {x.expArr}{x.change === 0 ? " · no change" : ` · ${x.change > 0 ? "+" : "−"}${Math.abs(x.change)} min from this report`}</div></div>
                   <span className={`status ${x.delay <= 5 ? "ok" : ""}`}>{x.delay > 0 ? `+${x.delay} min` : "On time"}</span>
                 </div>
               ))}

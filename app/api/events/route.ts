@@ -33,8 +33,7 @@ export async function POST(req: Request) {
     .map((r) => {
       const before = bundle.results.find((x) => x.seq === r.seq)!;
       return { name: r.name, expArr: fmt(r.expArr), delay: r.arrDelay, change: (r.arrDelay ?? 0) - (before.arrDelay ?? 0) };
-    })
-    .filter((r) => r.change !== 0);
+    });
   const { count: trips } = await sb.from("saved_trips").select("id", { count: "exact", head: true }).eq("run_id", runId);
 
   if (b.preview) return NextResponse.json({ check, impact, savedTripsVisible: trips ?? 0 });
