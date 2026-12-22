@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fmt } from "@/lib/cascade";
 
 export type Row = {
@@ -39,6 +39,16 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const at = useMemo(() => (row && date && time ? fromDateTime(row.runDate, date, time) : 0), [row, date, time]);
+  // Show the knock-on effect as soon as the time changes (a preview, nothing is saved).
+  useEffect(() => {
+    if (!row || !at) return;
+    const t = setTimeout(async () => {
+      const res = await fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ runId: row.runId, seq: row.seq, kind, at, reason: reason || null, note, preview: true }) });
+      const data = await res.json().catch(() => null);
+      if (data?.check) setPreview(data);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [row?.runId, row?.seq, kind, at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!row) return (
     <div className="workspace">
@@ -172,7 +182,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
         <section className="panel workpanel" aria-labelledby="impact-h">
           <h3 id="impact-h">Downstream impact</h3>
           {!preview?.impact ? (
-            <p className="subline">Press Check impact to see how this time moves every later station before you save.</p>
+            <p className="subline">How this time moves every later station appears here as you set it. Nothing is saved until you confirm.</p>
           ) : preview.impact.length === 0 ? (
             <p className="subline">This is the last station, so nothing later changes.</p>
           ) : (
