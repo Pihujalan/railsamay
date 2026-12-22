@@ -225,7 +225,7 @@ export default function RunView(p: Props) {
             </div>
           </section>
 
-          <section className="panel why-panel" id="why-panel" ref={whyRef} aria-live="polite" aria-label="Why is it late">
+          <section className="panel why-panel" data-weather-points={Object.keys(p.weather ?? {}).length} id="why-panel" ref={whyRef} aria-live="polite" aria-label="Why is it late">
             <div className="why">
               <h3>{(whyDelay ?? 0) > 0 ? `Why is it late at ${w.name}?` : `Why this time at ${w.name}?`}</h3>
               <p className="lead">How the {isReal(whyWhich === "arr" ? w.arrStatus : w.depStatus) ? "real" : "expected"} {whyWhich === "arr" ? "arrival" : "departure"} delay adds up.</p>

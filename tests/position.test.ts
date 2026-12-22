@@ -38,6 +38,7 @@ import { likelyFactors } from "../lib/factors";
 describe("likelyFactors", () => {
   it("names usual losses, timetable slack and fog, never more than 4", () => {
     const r = route();
+    r[1] = { ...r[1], arrDelay: 6, depDelay: 6 }; r[2] = { ...r[2], arrDelay: 12, depDelay: 12 }; r[3] = { ...r[3], arrDelay: -3 };
     const f = likelyFactors({
       results: r, whySeq: 4, runs: 28,
       history: { 2: { median: 6, p25: 0, p75: 10, samples: 28 }, 3: { median: 7, p25: 0, p75: 10, samples: 28 }, 4: { median: -10, p25: 0, p75: 0, samples: 28 } },
@@ -46,7 +47,7 @@ describe("likelyFactors", () => {
     });
     const text = f.map((x) => x.text).join(" | ");
     expect(text).toContain("Fog near S2 around 11:00");
-    expect(text).toContain("S1 to S2 usually loses 6 min");
+    expect(text).toContain("S1 to S2: this train usually loses about 6 min");
     expect(text).toContain("up to 15 min of delay can be made up");
     expect(f.length).toBeLessThanOrEqual(4);
   });

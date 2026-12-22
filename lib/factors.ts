@@ -19,15 +19,18 @@ export function likelyFactors(o: {
     // (a) Where this train usually loses or makes up time, from real past runs.
     const ha = i - 1 === 0 ? { median: 0, samples: Infinity } : o.history[a.seq];
     const hb = o.history[b.seq];
-    if (ha && hb && hb.samples >= 10) {
+    // How much this run gained or lost on this stretch (real or expected).
+    const before = i - 1 === 0 ? (a.depDelay ?? 0) : (a.depDelay ?? a.arrDelay ?? 0);
+    const change = b.arrDelay === null ? 0 : b.arrDelay - before;
+    if (ha && hb && hb.samples >= 10 && change >= 3) {
       const d = hb.median - ha.median;
-      if (d >= 3) out.push({ text: `${a.name} to ${b.name} usually loses ${d} min.`, source: `Median of ${hb.samples} past runs`, weight: d });
+      if (d >= 3) out.push({ text: `${a.name} to ${b.name}: this train usually loses about ${d} min here, so most of the ${change} min lost this time is normal for this stretch.`, source: `Median of ${hb.samples} past runs`, weight: change });
     }
     // (d) Slack in the timetable: scheduled running time longer than what trains really take.
     const st = o.stretch[a.seq];
     if (st && st.samples >= 5 && a.schedDep !== null && b.schedArr !== null) {
       const slack = b.schedArr - a.schedDep - st.medianRun;
-      if (slack >= 5) out.push({ text: `The timetable allows ${b.schedArr - a.schedDep} min from ${a.name} to ${b.name}, but trains usually take ${st.medianRun}, so up to ${slack} min of delay can be made up here.`, source: `Median of ${st.samples} past runs`, weight: slack / 2 });
+      if (slack >= 5 && change <= -3) out.push({ text: `The timetable allows ${b.schedArr - a.schedDep} min from ${a.name} to ${b.name}, but trains usually take ${st.medianRun}, so up to ${slack} min of delay can be made up here. That explains the time recovered.`, source: `Median of ${st.samples} past runs`, weight: slack / 2 });
     }
   }
   // (c) Weather at the halts around the time the train is there.
