@@ -24,7 +24,7 @@ export type RunBundle = {
   replaySynthetic: boolean; // this replay copies a synthetic run
 };
 
-export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[] = []): Promise<RunBundle | null> {
+export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[] = [], depth = 0): Promise<RunBundle | null> {
   const { data: run } = await sb.from("train_runs").select("*").eq("id", runId).single();
   if (!run) return null;
   const [{ data: train }, { data: stops }, { data: events }, { data: st }, { data: hs }] = await Promise.all([
@@ -78,10 +78,11 @@ export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[]
   // Rake link: if the incoming train (same train set) is late into our origin, we can't leave on time.
   let originReadyAt: { at: number; reason: string } | null = null;
   const incoming = train?.return_train;
-  if (incoming && reports.length === 0 && run.kind === "live") {
+  // Follow the rake link one level only: 12015 and 12016 point at each other.
+  if (incoming && depth === 0 && reports.length === 0 && run.kind === "live") {
     const { data: inRun } = await sb.from("train_runs").select("id").eq("train", incoming).eq("run_date", run.run_date).maybeSingle();
     if (inRun && halts.length) {
-      const inBundle = await loadRun(sb, inRun.id);
+      const inBundle = await loadRun(sb, inRun.id, [], depth + 1);
       const end = inBundle?.results.find((r) => r.code === halts[0].code);
       if (end?.expArr != null && end.arrStatus !== "history" && end.schedArr !== null && halts[0].schedDep !== null && end.schedArr < halts[0].schedDep) {
         const ready = end.expArr + (train?.min_turnaround ?? 60);
