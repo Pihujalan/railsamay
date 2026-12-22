@@ -58,7 +58,7 @@ export default async function Home() {
             <Link key={r.id} href={`/login?next=/run/${r.id}`} className="row-item hover:bg-slate-50">
               <div>
                 <b>{r.train} · {r.name}</b>
-                <div className="subline"><b className="text-slate-800">{r.where}</b>{r.state !== "arrived" && r.state !== "not_started" ? (r.live ? " · live" : " · estimate") : ""} · {r.from} to {r.to}</div>
+                <div className="subline"><b className="text-slate-800">{r.where}</b>{r.state !== "not_started" ? (r.live ? " · live" : " · estimate") : ""} · {r.from} to {r.to}</div>
               </div>
               <span className={`status ${r.state === "cancelled" ? "bad" : (r.delay ?? 0) > 5 ? "" : "ok"}`}>{r.state === "cancelled" ? "Cancelled" : delayText(r.delay) || "On time"}</span>
             </Link>

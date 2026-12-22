@@ -13,7 +13,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
   const { q = "" } = await searchParams;
   const { sb, user, profile } = await currentUser();
   await sb.rpc("ensure_runs");
-  const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, status, trains(name)").order("run_date", { ascending: false });
+  const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, status, owner, created_at, trains(name)").order("run_date", { ascending: false });
   const { data: hist } = await sb.from("history_dates").select("train, run_date, synthetic");
   const synthetic = new Set((hist ?? []).filter((h: any) => h.synthetic).map((h: any) => `${h.train}:${h.run_date}`));
   const pastDates: Record<string, string[]> = {};
@@ -77,7 +77,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         {cards.length === 0 && <p className="subline py-4">No run matches. Try another search, or replay a real past run below.</p>}
         {cards.map((c) => (
           <Link key={c.r.id} href={`/run/${c.r.id}`} className="row-item hover:bg-slate-50">
-            <div><b>{c.r.train} · {c.r.trains?.name}</b><div className="subline">{c.sum ? <><b className="text-slate-800">{c.sum.where}</b>{c.sum.state !== "arrived" && c.sum.state !== "not_started" ? (c.sum.live ? " · live" : " · estimate") : ""} · </> : null}{c.r.run_date === todayIST() ? "today" : "yesterday"} · {c.b?.results[0]?.name} to {c.b?.results.at(-1)?.name}</div></div>
+            <div><b>{c.r.train} · {c.r.trains?.name}</b><div className="subline">{c.sum ? <><b className="text-slate-800">{c.sum.where}</b>{c.sum.state !== "not_started" ? (c.sum.live ? " · live" : " · estimate") : ""} · </> : null}{c.r.run_date === todayIST() ? "today" : "yesterday"} · {c.b?.results[0]?.name} to {c.b?.results.at(-1)?.name}</div></div>
             {status(c)}
           </Link>
         ))}
@@ -93,7 +93,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         }))} />
         {replays.length > 0 && (
           <div className="space-y-1 text-sm">
-            {replays.map((r: any) => <Link key={r.id} href={`/run/${r.id}`} className="block min-h-[44px] py-2 font-bold text-indigo-700 underline">Replay of {r.train}, real run on {r.replay_of}</Link>)}
+            {replays.map((r: any) => <Link key={r.id} href={`/run/${r.id}`} className="block min-h-[44px] py-2 font-bold text-indigo-700 underline">Replay of {r.train}, real run on {r.replay_of} · {r.owner === user?.id ? "yours" : "shared"}, started {new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}</Link>)}
             <form action={resetReplays}><button className="btn-ghost text-rose-700">Reset my replays</button></form>
           </div>
         )}
