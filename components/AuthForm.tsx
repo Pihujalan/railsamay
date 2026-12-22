@@ -15,8 +15,8 @@ export default function AuthForm({ action, mode, next }: { action: (s: unknown, 
       <label className="flex flex-col gap-1"><span className="text-sm font-bold">Email</span><input name="email" type="email" required className="input" autoComplete="email" /></label>
       <label className="flex flex-col gap-1"><span className="text-sm font-bold">Password</span><input name="password" type="password" required minLength={mode === "up" ? 8 : undefined} className="input" autoComplete={mode === "in" ? "current-password" : "new-password"} />{mode === "up" && <span className="subline">At least 8 characters</span>}</label>
       <input type="hidden" name="next" value={next ?? ""} />
-      {state?.error && <p className="text-sm font-bold text-rose-700" role="alert">{state.error}</p>}
-      <button className="btn-primary w-full" disabled={pending}>{pending ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</button>
+      {state?.error && !pending && <p className="text-sm font-bold text-rose-700" role="alert">{state.error === "Invalid login credentials" ? "That email and password don't match an account. Check both, or use a one-click button above." : state.error}</p>}
+      <button className="btn-primary w-full" disabled={pending}>{pending ? (mode === "in" ? "Signing in…" : "Creating account…") : mode === "in" ? "Sign in" : "Create account"}</button>
     </form>
   );
 }
