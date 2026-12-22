@@ -16,6 +16,12 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const { data: plog } = await sb.from("prediction_log").select("seq, kind, predicted_at, actual_at").eq("run_id", id);
   const lastReport = [...b.reports].sort((x, y) => (x.enteredAt ?? "").localeCompare(y.enteredAt ?? "")).at(-1);
   const r: any = b.run;
+  // Accept a stop number or a station code; ignore anything that isn't on this route.
+  const pick = (v?: string) => {
+    if (!v) return undefined;
+    const hit = b.results.find((h) => String(h.seq) === v || h.code === v.toUpperCase());
+    return hit && hit.seq !== b.results[0].seq ? hit.seq : undefined;
+  };
   return (
     <RunView
       runId={id}
@@ -26,8 +32,8 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       historyRuns={b.historyRuns}
       syntheticRuns={b.syntheticRuns}
       savedSeqs={(trips ?? []).map((t) => t.dest_seq)}
-      initialStop={stop ? Number(stop) : undefined}
-      initialWhy={why ? Number(why) : undefined}
+      initialStop={pick(stop)}
+      initialWhy={pick(why)}
       lastReport={lastReport ? { source: lastReport.source, enteredAt: lastReport.enteredAt ?? null, seq: lastReport.seq } : null}
       nowMin={r.kind === "replay" ? null : nowMinutes(r.run_date)}
       predictions={(plog ?? []).map((x) => ({ seq: x.seq, kind: x.kind, predicted: x.predicted_at, actual: x.actual_at }))}
