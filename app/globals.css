@@ -258,6 +258,6 @@ button { cursor: pointer; }
 
 .in-short { margin: 0.5rem 0 0.75rem; padding: 0.65rem 0.8rem; border-radius: 8px; background: #eef5f3; color: #173d3b; font-size: 0.95rem; line-height: 1.45; }
 .feature-live { border: 1px solid #cfe3dd; }
-.feature-live .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: #1f9d6b; margin-right: 6px; box-shadow: 0 0 0 0 rgba(31,157,107,.6); animation: livepulse 1.8s infinite; }
+.feature-live .live-dot { display: inline-block; vertical-align: middle; position: relative; top: -2px; width: 8px; height: 8px; border-radius: 999px; background: #1f9d6b; margin-right: 6px; box-shadow: 0 0 0 0 rgba(31,157,107,.6); animation: livepulse 1.8s infinite; }
 @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(31,157,107,.55); } 70% { box-shadow: 0 0 0 8px rgba(31,157,107,0); } 100% { box-shadow: 0 0 0 0 rgba(31,157,107,0); } }
 @media (prefers-reduced-motion: reduce) { .feature-live .live-dot { animation: none; } }

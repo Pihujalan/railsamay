@@ -33,11 +33,17 @@ export function inShort(results: HaltResult[], seq: number, history: HaltStats, 
     return null;
   };
   const lost = parts.filter((p) => p.minutes >= 3).sort((a, b) => b.minutes - a.minutes).map(phrase).filter((x): x is string => Boolean(x)).slice(0, 2);
-  const made = -parts.filter((p) => p.minutes < 0).reduce((t, p) => t + p.minutes, 0);
+  // Time made up after the worst point, not the sum of every early arrival (those are cancelled by waiting).
+  let peak = 0, peakAt = "";
+  for (let i = 0; i <= k; i++) {
+    const r = results[i];
+    for (const d of [r.arrDelay, i < k || which === "dep" ? r.depDelay : null]) if (d !== null && d > peak) { peak = d; peakAt = r.name; }
+  }
+  const made = peak - delay;
   if (delay <= 0) {
-    return lost.length ? `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}: it lost ${lost.join(" and ")}, and made it all up on the way.` : `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}, with no real delay on the way.`;
+    return lost.length ? `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}: it lost ${lost.join(" and ")}, and made it all up after being ${peak} min late at ${peakAt}.` : `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}, with no real delay on the way.`;
   }
   const head = `${delay} min late at ${h.name}.`;
   if (!lost.length) return head;
-  return `${head} It lost ${lost.join(" and ")}${made >= 3 ? `, and made up ${made} min on the way` : ""}.`;
+  return `${head} It lost ${lost.join(" and ")}${made >= 3 ? `, then made up ${made} min after being ${peak} min late at ${peakAt}` : ""}.`;
 }

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import QuickSignIn from "@/components/QuickSignIn";
 import JourneyTrack from "@/components/JourneyTrack";
 import { inShort } from "@/lib/inshort";
+import { fmt } from "@/lib/cascade";
 import { trainPosition } from "@/lib/position";
 import { startTour } from "@/app/actions";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
@@ -40,7 +41,10 @@ function Featured({ f }: { f: NonNullable<Awaited<ReturnType<typeof rightNow>>["
   const pos = trainPosition(f.results, f.now);
   const ref = f.results[pos.next ?? pos.at];
   const sentence = inShort(f.results, ref.seq, f.history);
-  const lastSeq = [...f.results].reverse().find((r) => r.arrStatus === "feed" || r.depStatus === "feed" || r.arrStatus === "reported" || r.depStatus === "reported");
+  const real = (x: string | null) => x === "feed" || x === "reported";
+  const lastSeq = [...f.results].reverse().find((r) => real(r.arrStatus) || real(r.depStatus));
+  const lastDep = lastSeq ? real(lastSeq.depStatus) : false;
+  const lastUpdate = lastSeq ? `${lastDep ? "left" : "reached"} ${lastSeq.name} at ${fmt(lastDep ? lastSeq.expDep : lastSeq.expArr)} (${(lastDep ? lastSeq.depStatus : lastSeq.arrStatus) === "reported" ? "station staff" : "live feed"})` : null;
   return (
     <section className="panel workpanel feature-live" aria-labelledby="feat-h">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
@@ -48,7 +52,7 @@ function Featured({ f }: { f: NonNullable<Awaited<ReturnType<typeof rightNow>>["
         <span className={`status ${(f.delay ?? 0) > 5 ? "" : "ok"}`}>{delayText(f.delay) || "On time"}</span>
       </div>
       <p className="subline">Real times from the live feed at {f.realStops} of {f.results.length} stops{lastSeq ? `, last at ${lastSeq.name}` : ""}. Everything after that is estimated from 28 days of real runs.</p>
-      <JourneyTrack results={f.results} nowMin={f.date === todayIST() ? f.now : null} destSeq={f.results.at(-1)!.seq} lastUpdate={null} />
+      <JourneyTrack results={f.results} nowMin={f.date === todayIST() ? f.now : null} destSeq={f.results.at(-1)!.seq} lastUpdate={lastUpdate} />
       {sentence && <p className="in-short"><b>Why:</b> {sentence}</p>}
       <div className="flex flex-wrap gap-3">
         <Link href={`/login?next=/run/${f.id}?why=${ref.seq}`} className="btn-primary">See every minute of this delay</Link>
