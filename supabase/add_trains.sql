@@ -28,5 +28,10 @@ insert into public.train_stops (train, seq, station, day, sched_arr, sched_dep) 
   ('12958', 10, 'SBIB', 2, 1925, null)
 on conflict (train, seq) do nothing;
 
+-- One row per past run (not per halt): fast, and stays under the API's 1000-row limit.
+create or replace view public.history_dates with (security_invoker = true) as
+  select train, run_date, bool_or(synthetic) as synthetic from public.history_runs group by train, run_date;
+grant select on public.history_dates to authenticated, service_role;
+
 select public.ensure_runs();
 select number, name, (select count(*) from public.train_stops s where s.train = t.number) as halts from public.trains t order by number;

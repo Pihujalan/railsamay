@@ -12,7 +12,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
   const { sb, user, profile } = await currentUser();
   await sb.rpc("ensure_runs");
   const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, status, trains(name)").order("run_date", { ascending: false });
-  const { data: hist } = await sb.from("history_runs").select("train, run_date, synthetic");
+  const { data: hist } = await sb.from("history_dates").select("train, run_date, synthetic");
   const synthetic = new Set((hist ?? []).filter((h: any) => h.synthetic).map((h: any) => `${h.train}:${h.run_date}`));
   const pastDates: Record<string, string[]> = {};
   for (const h of hist ?? []) (pastDates[h.train] ??= []).includes(h.run_date) || pastDates[h.train].push(h.run_date);

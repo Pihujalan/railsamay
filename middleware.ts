@@ -14,10 +14,11 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  const { data } = await sb.auth.getUser();
+  // getClaims checks the signed session token (refreshing it when needed) without a call to the auth server each time.
+  const { data } = await sb.auth.getClaims();
   const path = request.nextUrl.pathname;
   const open = path === "/" || path.startsWith("/login") || path.startsWith("/signup") || path.startsWith("/how-it-works") || path.startsWith("/api/cron");
-  if (!data.user && !open) {
+  if (!data?.claims && !open) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", path);

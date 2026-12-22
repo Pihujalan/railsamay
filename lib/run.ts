@@ -70,7 +70,7 @@ export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[]
   }
 
   // How many of the past runs behind the estimates are labelled synthetic (only used where real history is thin).
-  const { data: dates } = await sb.from("history_runs").select("run_date, synthetic").eq("train", run.train);
+  const { data: dates } = await sb.from("history_dates").select("run_date, synthetic").eq("train", run.train);
   const synthDates = new Set((dates ?? []).filter((d: any) => d.synthetic).map((d: any) => d.run_date));
   const syntheticRuns = synthDates.size;
   const replaySynthetic = run.kind === "replay" && !!run.replay_of && synthDates.has(run.replay_of);
