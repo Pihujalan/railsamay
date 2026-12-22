@@ -13,7 +13,7 @@ const signed = (d: number | null) => (d === null ? "–" : d === 0 ? "On time" :
 const mins = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)} min`;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
 const dayMonth = (d: string) => new Date(d + "T12:00:00+05:30").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-const sourceText: Record<string, string> = { reported: "Reported by station staff", feed: "Live feed (real)", expected: "Estimate", history: "Usual, from past runs" };
+const sourceText: Record<string, string> = { reported: "Reported by station staff", feed: "Live feed", expected: "Estimate", history: "Usual, from past runs" };
 const delayClass = (d: number | null) => (d === null || d <= 0 ? "delay ontime" : d > 30 ? "delay late" : "delay");
 const isReal = (s: string | null) => s === "reported" || s === "feed";
 
