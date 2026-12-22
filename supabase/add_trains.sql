@@ -1,6 +1,10 @@
 -- Three more real trains that call at Jaipur. Halts and times from confirmtkt.com and
 -- trainspnrstatus.com schedule pages, read 2026-12-22; the admin timetable load then replaces
--- them with RailRadar's copy. Safe to run more than once.
+-- them with RailRadar's copy. Safe to run more than once, before or after schema.sql.
+
+-- Columns added after the first schema.sql, so this file works on an older database too.
+alter table public.history_runs add column if not exists synthetic boolean not null default false;
+alter table public.profiles add column if not exists demo boolean not null default false;
 insert into public.stations (code, name) values
   ('DEE', 'Delhi Sarai Rohilla'), ('DO', 'Dausa'), ('FA', 'Falna'), ('ABR', 'Abu Road'),
   ('PNU', 'Palanpur Jn'), ('MSH', 'Mahesana Jn'), ('SBIB', 'Sabarmati'),
