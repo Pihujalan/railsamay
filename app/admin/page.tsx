@@ -23,7 +23,7 @@ export default async function Admin() {
         <h2 className="font-semibold">Real data</h2>
         <p className="text-sm text-slate-600">RailRadar requests this month: <b>{usage?.[0]?.used ?? 0}</b> of {process.env.RAILRADAR_MONTHLY_CAP ?? 450} (free plan 500; errors count too).</p>
         <ul className="text-xs text-slate-600">{(trains ?? []).map((x) => <li key={x.number}>{x.number} {x.name}: {x.source}, {t(x.fetched_at)}</li>)}</ul>
-        <AdminLoad />
+        <AdminLoad trainList={(trains ?? []).map((x) => x.number)} />
         {(bt ?? []).length > 0 && (
           <ul className="text-xs text-slate-600">{(bt ?? []).map((b) => <li key={b.train + b.method}>{b.train} {b.method === "railsamay" ? "RailSamay" : "carry delay forward"}: mean error {Number(b.mae)} min, {b.within_10 ?? "?"}% within 10 min, {b.train_runs ?? "?"} earlier runs to build, {b.runs} later runs to test</li>)}</ul>
         )}

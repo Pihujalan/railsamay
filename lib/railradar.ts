@@ -7,6 +7,14 @@ const API = "https://api.railradar.in/v1";
 
 export class QuotaReached extends Error {}
 
+// Free plan allows 30 requests a minute, so keep at least 2.1 s between calls from one server run.
+let lastCall = 0;
+const pace = async () => {
+  const wait = lastCall + 2100 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastCall = Date.now();
+};
+
 export async function railradar(path: string, params: Record<string, string> = {}) {
   const key = process.env.RAILRADAR_API_KEY;
   if (!key) throw new Error("RAILRADAR_API_KEY is not set");
@@ -15,10 +23,12 @@ export async function railradar(path: string, params: Record<string, string> = {
   const { data: used, error } = await adminClient().rpc("bump_api_usage", { p_month: month, p_cap: cap });
   if (error) throw error;
   if (used === -1) throw new QuotaReached(`Monthly cap of ${cap} RailRadar requests reached`);
+  await pace();
   const url = `${API}${path}?${new URLSearchParams(params)}`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
   const body = await res.json().catch(() => null);
   if (res.status === 429) throw new QuotaReached("RailRadar says the quota or rate limit is reached");
+  if (res.status === 401 || res.status === 403) throw new QuotaReached(`RailRadar refused the API key (HTTP ${res.status}); check RAILRADAR_API_KEY in Vercel`);
   if (!res.ok) return { ok: false as const, status: res.status, body };
   return { ok: true as const, status: res.status, body };
 }

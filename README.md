@@ -11,7 +11,7 @@ Built for the Atobic Forward Deployed Engineer assignment (Dec 2026).
 
 | What | Source | Licence / cost |
 |---|---|---|
-| Current timetables 12015, 12016, 12956 | etrain.info cross-check (Dec 22, 2026) | seeded once in `supabase/schema.sql` |
+| Current timetables 12015, 12016, 12956, 12985, 12986, 12958 (all call at Jaipur) | etrain.info, confirmtkt.com and trainspnrstatus.com cross-checks (Dec 22, 2026), then RailRadar | seeded once in `supabase/schema.sql` |
 | Live and past 28 days of real times | RailRadar API (crowd-sourced GPS, not official NTES) | free plan, 500 requests a month, no overage charges |
 | Weather at each halt (context only) | Open-Meteo archive | free, CC BY 4.0 |
 
@@ -52,6 +52,7 @@ Tests: `npx vitest run` (cascade, breakdown, backtest) and `tests/sql/rls_test.s
 - **Rules, not ML or an LLM:** 28 days of runs is too little to train a model honestly, and a rule a station master can check by hand is easier to trust. The backtest shows whether the rule beats the naive baseline. An LLM would add cost and invent reasons; the reasons here come from the person at the station.
 - **No Redis, queues or microservices:** a few trains and a few users fit in one Postgres. Realtime and Cron come with Supabase, so there is nothing extra to run.
 - **Supabase + Vercel free tiers:** real auth, RLS, Realtime and Cron in one place, with no card needed.
+- **Synthetic runs only as a labelled fallback:** for a train with fewer than 10 real past runs, an admin can add generated runs (fog-prone winter mornings, signal and crossing incidents, timetable recovery). They are flagged in the database, labelled on every screen, replaced when real data arrives, and never used in the accuracy check.
 - **Live polling budget:** only 12015 and 12016 are polled live, hourly (about 16 calls a day). The app stops at 450 calls a month, under RailRadar's 500.
 - **Reason only when it matters:** the station master is asked for a reason only when the station lost more than 5 minutes; carried-over delay is filled in automatically.
 

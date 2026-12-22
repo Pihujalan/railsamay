@@ -14,8 +14,10 @@ export const maxDuration = 300;
 export async function POST(req: Request) {
   const { profile } = await currentUser();
   if (profile?.role !== "admin") return NextResponse.json({ error: "Admins only." }, { status: 403 });
-  const { trains = ["12015", "12016", "12956"], days = 28, timetable = true, synthetic = null } = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => ({}));
+  const { days = 28, timetable = true, synthetic = null } = body;
   const db = adminClient();
+  const trains: string[] = body.trains ?? ((await db.from("trains").select("number").order("number")).data ?? []).map((t: any) => t.number);
   const log: string[] = [];
   try {
     for (const train of trains as string[]) {

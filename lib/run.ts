@@ -83,7 +83,7 @@ export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[]
     if (inRun && halts.length) {
       const inBundle = await loadRun(sb, inRun.id);
       const end = inBundle?.results.find((r) => r.code === halts[0].code);
-      if (end?.expArr != null && end.arrStatus !== "history") {
+      if (end?.expArr != null && end.arrStatus !== "history" && end.schedArr !== null && halts[0].schedDep !== null && end.schedArr < halts[0].schedDep) {
         const ready = end.expArr + (train?.min_turnaround ?? 60);
         if (halts[0].schedDep !== null && ready > halts[0].schedDep && (inBundle?.reports.length ?? 0) > 0) {
           originReadyAt = { at: ready, reason: `Incoming ${incoming} late into ${halts[0].name}` };
