@@ -4,7 +4,7 @@ import ReplayForm from "@/components/ReplayForm";
 import { resetReplays, startTour } from "../actions";
 import { fmt } from "@/lib/cascade";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
-import { delayText, summarize } from "@/lib/summary";
+import { delayText, sourceText, summarize } from "@/lib/summary";
 import { currentUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
     return `${t} ${name} ${st}`.toLowerCase().includes(ql);
   };
   const live = (runs ?? []).filter((r: any) => r.kind === "live" && match(r.train));
-  const replays = (runs ?? []).filter((r: any) => r.kind === "replay");
+  const replays = (runs ?? []).filter((r: any) => r.kind === "replay").sort((a: any, b: any) => (b.created_at ?? "").localeCompare(a.created_at ?? "")).slice(0, 3);
   const cards = await Promise.all(
     live.map(async (r: any) => {
       const b = await loadRun(sb, r.id);
@@ -40,6 +40,8 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
       return { r, b, ended, started, sum };
     }),
   );
+  // Yesterday's runs only when the feed or staff gave real times; the full real past runs are under Replay.
+  const shownCards = cards.filter((c) => c.r.run_date === todayIST() || (c.sum?.realStops ?? 0) > 0);
   const staff = profile && ["station_master", "supervisor", "admin"].includes(profile.role);
   const formTrains = (trains ?? []).map((t) => ({
     number: t.number,
@@ -74,13 +76,13 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
 
       <section className="panel workpanel">
         <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-          <h3 className="!mb-0">Runs today and yesterday</h3>
+          <h3 className="!mb-0">Runs today</h3>
           <form className="flex gap-2"><label htmlFor="q" className="sr-only">Search trains or stations</label><input id="q" name="q" defaultValue={q} placeholder="Search 12015, Jaipur" className="input w-56" /><button className="btn-ghost">Search</button></form>
         </div>
-        {cards.length === 0 && <p className="subline py-4">No run matches. Try another search, or replay a real past run below.</p>}
-        {cards.map((c) => (
+        {shownCards.length === 0 && <p className="subline py-4">No run matches. Try another search, or replay a real past run below.</p>}
+        {shownCards.map((c) => (
           <Link key={c.r.id} href={`/run/${c.r.id}`} className="row-item hover:bg-slate-50">
-            <div><b>{c.r.train} · {c.r.trains?.name}</b><div className="subline">{c.sum ? <><b className="text-slate-800">{c.sum.where}</b>{c.sum.state !== "not_started" ? (c.sum.live ? " · live" : " · estimate") : ""} · </> : null}{c.r.run_date === todayIST() ? "today" : "yesterday"} · {c.b?.results[0]?.name} to {c.b?.results.at(-1)?.name}</div></div>
+            <div><b>{c.r.train} · {c.r.trains?.name}</b><div className="subline">{c.sum ? <><b className="text-slate-800">{c.sum.where}</b>{sourceText(c.sum)} · </> : null}{c.r.run_date === todayIST() ? "" : "yesterday · "}{c.b?.results[0]?.name} to {c.b?.results.at(-1)?.name}</div></div>
             {status(c)}
           </Link>
         ))}
@@ -96,7 +98,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         }))} />
         {replays.length > 0 && (
           <div className="space-y-1 text-sm">
-            {replays.map((r: any) => <Link key={r.id} href={`/run/${r.id}`} className="block min-h-[44px] py-2 font-bold text-indigo-700 underline">Replay of {r.train}, real run on {r.replay_of} · {r.owner === user?.id ? "yours" : "shared"}, started {new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}</Link>)}
+            <p className="subline">Your newest replays:</p>{replays.map((r: any) => <Link key={r.id} href={`/run/${r.id}`} className="block min-h-[44px] py-2 font-bold text-indigo-700 underline">Replay of {r.train}, real run on {r.replay_of} · {r.owner === user?.id ? "yours" : "shared"}, started {new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}</Link>)}
             <form action={resetReplays}><button className="btn-ghost text-rose-700">Reset my replays</button></form>
           </div>
         )}

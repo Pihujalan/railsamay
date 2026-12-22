@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import QuickSignIn from "@/components/QuickSignIn";
 import { startTour } from "@/app/actions";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
-import { delayText, summarize } from "@/lib/summary";
+import { delayText, sourceText, summarize } from "@/lib/summary";
 import { adminClient } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -60,7 +60,7 @@ export default async function Home() {
             <Link key={r.id} href={`/login?next=/run/${r.id}`} className="row-item hover:bg-slate-50">
               <div>
                 <b>{r.train} · {r.name}</b>
-                <div className="subline"><b className="text-slate-800">{r.where}</b>{r.state !== "not_started" ? (r.live ? " · live" : " · estimate") : ""} · {r.from} to {r.to}</div>
+                <div className="subline"><b className="text-slate-800">{r.where}</b>{sourceText(r)} · {r.from} to {r.to}</div>
               </div>
               <span className={`status ${r.state === "cancelled" ? "bad" : (r.delay ?? 0) > 5 ? "" : "ok"}`}>{r.state === "cancelled" ? "Cancelled" : delayText(r.delay) || "On time"}</span>
             </Link>
