@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function AdminLoad({ trainList }: { trainList: string[] }) {
+  const router = useRouter();
   const trains = trainList.length;
   const [days, setDays] = useState(28);
   const [log, setLog] = useState<string[]>([]);
@@ -19,6 +21,7 @@ export default function AdminLoad({ trainList }: { trainList: string[] }) {
       if (out.some((l) => l.startsWith("Stopped:"))) break;
     }
     setLog([...out, "Done."]); setBusy(false);
+    router.refresh(); // show the new accuracy figures below
   }
   return (
     <div className="space-y-2">

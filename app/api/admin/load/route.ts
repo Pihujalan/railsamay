@@ -126,7 +126,10 @@ async function rebuild(db: ReturnType<typeof adminClient>, train: string, log: s
   if (stats.haltStats.length) await db.from("halt_stats").insert(stats.haltStats.map((s) => ({ train, ...s })));
   await db.from("backtest").delete().eq("train", train);
   const bt = realRuns.length >= 6 ? backtest([...halts].sort((a, b) => a.seq - b.seq), realRuns) : [];
-  for (const b of bt) if (b.mae !== null) await db.from("backtest").insert({ train, method: b.method, mae: b.mae, within_10: b.within_10, runs: b.runs, train_runs: b.train_runs, computed_at: new Date().toISOString() });
+  for (const b of bt) if (b.mae !== null) {
+    const { error } = await db.from("backtest").insert({ train, method: b.method, mae: b.mae, within_10: b.within_10, runs: b.runs, train_runs: b.train_runs, computed_at: new Date().toISOString() });
+    if (error) log.push(`${train}: accuracy check not saved (${error.message})`);
+  }
   log.push(`${train}: ${realRuns.length} real and ${runs.length - realRuns.length} synthetic past runs; ` +
     (bt.length ? `accuracy check on real runs only: ${bt.map((b) => `${b.method} mean error ${b.mae ?? "n/a"} min, ${b.within_10 ?? "n/a"}% within 10 min`).join(", ")}` : "too few real runs for an honest accuracy check"));
 }
