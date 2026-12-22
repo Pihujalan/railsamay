@@ -266,3 +266,5 @@ details.factors > summary::-webkit-details-marker { display: none; }
 details.factors > summary h4 { margin: 0; }
 details.factors > summary h4::after { content: " ›"; }
 details.factors[open] > summary h4 { margin-bottom: 6px; }
+.jt-scroll { scrollbar-width: none; }
+.jt-scroll::-webkit-scrollbar { display: none; }

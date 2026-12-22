@@ -51,7 +51,7 @@ function Featured({ f }: { f: NonNullable<Awaited<ReturnType<typeof rightNow>>["
         <h2 id="feat-h" className="text-lg font-extrabold"><span className="live-dot" aria-hidden />{f.date === todayIST() ? "Live" : "Yesterday"} · {f.train} {f.name}</h2>
         <span className={`status ${(f.delay ?? 0) > 5 ? "" : "ok"}`}>{delayText(f.delay) || "On time"}</span>
       </div>
-      <JourneyTrack results={f.results} nowMin={f.date === todayIST() ? f.now : null} destSeq={f.results.at(-1)!.seq} lastUpdate={lastUpdate} />
+      <JourneyTrack results={f.results} nowMin={f.date === todayIST() ? f.now : null} destSeq={-1} lastUpdate={lastUpdate} />
       {sentence && <p className="in-short">{sentence}</p>}
       <div className="flex flex-wrap gap-3">
         <Link href={`/login?next=/run/${f.id}?why=${ref.seq}`} className="btn-primary">See why</Link>
