@@ -214,7 +214,7 @@ export default function RunView(p: Props) {
                   <div className="cause-name">{x.label}</div>
                   <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
                   <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
-                  <div className="cause-desc">{x.reason} · {x.kind === "reported" ? "reported by station staff" : x.kind === "feed" ? "real time from the live feed" : "estimate from real running times"}</div>
+                  <div className="cause-desc">{x.reason}{x.kind === "reported" ? " · reported by station staff" : x.kind === "feed" ? " · real time from the live feed" : ""}</div>
                 </div>
               ))}
               <div className="total"><span>Net delay</span><strong style={(whyDelay ?? 0) <= 0 ? { color: "var(--green)" } : undefined}>{signed(whyDelay)}</strong></div>

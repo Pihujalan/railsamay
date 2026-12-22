@@ -1,6 +1,7 @@
 import Link from "next/link";
 import TrackForm from "@/components/TrackForm";
-import { resetReplays, startReplay } from "../actions";
+import ReplayForm from "@/components/ReplayForm";
+import { resetReplays } from "../actions";
 import { fmt } from "@/lib/cascade";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
@@ -78,17 +79,11 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
       <section className="panel workpanel space-y-3">
         <h3>Replay a real past run</h3>
         <p className="text-sm text-slate-600">Works even when no train is running. The real recorded times of that day are replayed up to a halt you choose; {staff ? "then add a delay as station staff and watch the cascade." : "staff accounts can then add a delay."} Replays are private to you.</p>
-        <form action={startReplay} className="grid gap-2 sm:grid-cols-4">
-          <select name="train" className="input" aria-label="Train">{(trains ?? []).map((t) => <option key={t.number} value={t.number}>{t.number} {t.name}</option>)}</select>
-          <select name="date" className="input" required aria-label="Real past run date">
-            {Object.entries(pastDates).flatMap(([t, ds]) => ds.sort().reverse().map((d) => <option key={t + d} value={d}>{t} · {d}{synthetic.has(`${t}:${d}`) ? " (synthetic)" : ""}</option>))}
-          </select>
-          <select name="upto" className="input" defaultValue="5" aria-label="Replay real times up to">
-            {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>Up to halt {i + 1}</option>)}
-          </select>
-          <button className="btn-primary" disabled={!Object.keys(pastDates).length}>Start replay</button>
-        </form>
-        {!Object.keys(pastDates).length && <p className="text-xs text-amber-700">No real past runs loaded yet. An admin loads them from RailRadar.</p>}
+        <ReplayForm trains={(trains ?? []).map((t) => ({
+          number: t.number, name: t.name,
+          stops: (stops ?? []).filter((x: any) => x.train === t.number).map((x: any) => ({ seq: x.seq, name: x.stations?.name ?? x.station })),
+          dates: (pastDates[t.number] ?? []).sort().reverse().map((d) => ({ date: d, synthetic: synthetic.has(`${t.number}:${d}`) })),
+        }))} />
         {replays.length > 0 && (
           <div className="space-y-1 text-sm">
             {replays.map((r: any) => <Link key={r.id} href={`/run/${r.id}`} className="block min-h-[44px] py-2 font-bold text-indigo-700 underline">Replay of {r.train}, real run on {r.replay_of}</Link>)}

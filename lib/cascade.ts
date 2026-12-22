@@ -108,7 +108,8 @@ export function computeRun(
       } else if (!hasAnyReport && history[h.seq] && history[h.seq].samples >= minHalt) {
         // Before the train leaves: median of real past runs at this halt.
         const s = history[h.seq];
-        expArr = h.schedArr + Math.max(0, s.median);
+        // Trains often arrive early where the timetable has padding, so keep an early median (it can still not leave early).
+        expArr = h.schedArr + s.median;
         arrStatus = "history";
         range = { low: h.schedArr + s.p25, high: h.schedArr + s.p75, samples: s.samples };
       } else {
