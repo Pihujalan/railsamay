@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import RunView from "@/components/RunView";
 import { loadRun, nowMinutes } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
+import { liveTrainList } from "@/lib/railradar";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,8 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       originReason={b.originReason}
       historyRuns={b.historyRuns}
       syntheticRuns={b.syntheticRuns}
+      liveTracked={liveTrainList().includes(b.train.number)}
+      liveList={liveTrainList()}
       savedSeqs={(trips ?? []).map((t) => t.dest_seq)}
       initialStop={pick(stop)}
       initialWhy={pick(why)}

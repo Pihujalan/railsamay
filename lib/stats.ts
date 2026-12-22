@@ -1,4 +1,4 @@
-import { computeRun, type Halt, type Report, type StretchStats } from "./cascade";
+import { computeRun, type Halt, type HaltStats, type Report, type StretchStats } from "./cascade";
 
 // Turn real past runs into (1) median running time per stretch, (2) delay range per halt,
 // (3) an honest backtest: does RailSamay beat simply carrying today's delay forward?
@@ -45,12 +45,17 @@ export function backtest(halts: Halt[], runs: PastRun[]) {
   const cut = Math.max(1, Math.floor(sorted.length * 2 / 3));
   const trainSet = sorted.slice(0, cut), testSet = sorted.slice(cut);
   const st = buildStretchOnly(halts, trainSet);
+  const hist: HaltStats = {};
+  for (const h of halts) {
+    const ds = trainSet.map((r) => r.byseq[h.seq]?.arr).filter((x): x is number => x != null);
+    if (ds.length) hist[h.seq] = { median: pct(ds, 0.5), p25: pct(ds, 0.25), p75: pct(ds, 0.75), samples: ds.length };
+  }
   const errs = { carry_forward: [] as number[], railsamay: [] as number[] };
   for (const r of testSet) {
     const midDep = r.byseq[mid.seq]?.dep, actual = r.byseq[last.seq]?.arr;
     if (midDep == null || actual == null || mid.schedDep === null) continue;
     const rep: Report = { seq: mid.seq, kind: "dep", at: mid.schedDep + midDep, source: "live_feed" };
-    const res = computeRun(halts, [rep], st);
+    const res = computeRun(halts, [rep], st, hist);
     const predicted = res[res.length - 1].arrDelay ?? 0;
     errs.railsamay.push(Math.abs(predicted - actual));
     errs.carry_forward.push(Math.abs(midDep - actual));

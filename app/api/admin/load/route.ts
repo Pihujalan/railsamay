@@ -38,6 +38,11 @@ export async function POST(req: Request) {
           log.push(`${train}: timetable loaded, ${tt.stops.length} halts`);
         }
       }
+      if (synthetic === "rebuild") {
+        // No RailRadar calls: recalculate running times, usual delays and the accuracy check from saved runs.
+        await rebuild(db, train, log);
+        continue;
+      }
       if (synthetic) {
         // No RailRadar calls in this mode: only fill (or clear) labelled synthetic runs, then rebuild.
         await fillSynthetic(db, train, synthetic === "fill", log);

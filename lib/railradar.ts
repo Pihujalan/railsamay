@@ -91,3 +91,6 @@ export function parseLive(body: any): { observed: Observed[]; exception: string 
     status: data.status ?? null,
   };
 }
+
+// Trains polled live (the free plan has 500 requests a month). Same default as the hourly import.
+export const liveTrainList = () => (process.env.LIVE_TRAINS ?? "12015,12016").split(",").map((x) => x.trim()).filter(Boolean);

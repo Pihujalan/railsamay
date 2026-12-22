@@ -117,7 +117,10 @@ export function computeRun(
         const schedRun = h.schedArr - (prev.schedDep ?? h.schedArr);
         const st = stretch[prev.seq];
         const run = st && st.samples >= minStretch ? st.medianRun : Math.floor(schedRun * (1 - slack));
-        expArr = Math.max(h.schedArr, (prevDep ?? prev.schedDep ?? h.schedArr) + run);
+        // A train may arrive early where the timetable is padded, but no earlier than it usually does on real runs.
+        const hs = history[h.seq];
+        const floor = hs && hs.samples >= minHalt ? h.schedArr + Math.min(0, hs.median) : h.schedArr;
+        expArr = Math.max(floor, (prevDep ?? prev.schedDep ?? h.schedArr) + run);
         arrStatus = "expected";
       }
     }

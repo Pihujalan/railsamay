@@ -22,6 +22,8 @@ type Props = {
   originReason?: string;
   historyRuns: number;
   syntheticRuns?: number;
+  liveTracked?: boolean;
+  liveList?: string[]; // false when this train is outside the live-feed polling list
   savedSeqs: number[];
   initialStop?: number;
   initialWhy?: number; // open the 'why late' breakdown at this halt (deep link from an alert)
@@ -56,6 +58,8 @@ export default function RunView(p: Props) {
   const whyWhich: "arr" | "dep" = w.seq === first.seq ? "dep" : "arr";
   const parts = useMemo(() => breakdown(p.results, w.seq, whyWhich, p.originReason), [p.results, w.seq, whyWhich, p.originReason]);
   const whyDelay = whyWhich === "arr" ? w.arrDelay : w.depDelay;
+  const whyHistory = (whyWhich === "arr" ? w.arrStatus : w.depStatus) === "history";
+  const hasStaffReason = parts.some((x) => x.kind === "reported");
   const maxPart = Math.max(1, ...parts.map((x) => Math.abs(x.minutes)));
 
   const realHalts = p.results.filter((r) => isReal(r.arrStatus) || isReal(r.depStatus));
@@ -63,7 +67,7 @@ export default function RunView(p: Props) {
   const lastName = p.lastReport ? p.results.find((r) => r.seq === p.lastReport!.seq)?.name : null;
   const feedAge = p.run.feedCheckedAt ? (Date.now() - Date.parse(p.run.feedCheckedAt)) / 60000 : null;
   const running = p.nowMin !== null && p.nowMin >= (first.schedDep ?? 0) && p.nowMin <= (last.expArr ?? 0) + 30;
-  const stale = running && (feedAge === null || feedAge > 45) && (!p.lastReport || (Date.now() - Date.parse(p.lastReport.enteredAt ?? "")) / 60000 > 45);
+  const stale = running && p.liveTracked !== false && (feedAge === null || feedAge > 45) && (!p.lastReport || (Date.now() - Date.parse(p.lastReport.enteredAt ?? "")) / 60000 > 45);
   const saved = p.savedSeqs.includes(dest);
   const bt = Object.fromEntries(p.backtest.map((b) => [b.method, b]));
   const destDelay = d.seq === first.seq ? d.depDelay : d.arrDelay;
@@ -124,6 +128,7 @@ export default function RunView(p: Props) {
                 </>
               )}
               {stale && <small className="font-bold text-amber-800">No fresh data for 45+ min, so treat these as estimates.</small>}
+              {p.liveTracked === false && p.run.kind !== "replay" && <small>Live tracking covers {(p.liveList ?? []).join(" and ")} only, to stay inside the free data plan. Station staff reports still update this train.</small>}
             </div>
           </div>
           <div className="panel-head">
@@ -214,9 +219,14 @@ export default function RunView(p: Props) {
                   <div className="cause-name">{x.label}</div>
                   <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
                   <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
-                  <div className="cause-desc">{x.reason}{x.kind === "reported" ? " · reported by station staff" : x.kind === "feed" ? " · real time from the live feed" : ""}</div>
+                  <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.reason}{x.kind === "reported" ? " · reported by station staff" : x.kind === "feed" ? " · real time from the live feed" : ""}</div>
                 </div>
               ))}
+              {!hasStaffReason && (whyDelay ?? 0) > 0 && (
+                <p className="subline mt-2" style={{ color: "var(--amber-800, #92400e)" }}>
+                  <b>No reason reported yet.</b> {whyHistory ? `This train has no real update yet, so this is its usual delay here from ${p.historyRuns} past runs. ` : ""}Reasons come only from station staff, who add one with a single tap when their station loses more than 5 minutes. RailSamay never guesses a cause.
+                </p>
+              )}
               <div className="total"><span>Net delay</span><strong style={(whyDelay ?? 0) <= 0 ? { color: "var(--green)" } : undefined}>{signed(whyDelay)}</strong></div>
               <p className="subline">Every part comes from a real report or a real running time, and the parts add up to the total. A reason appears only when station staff gave one.</p>
               {bt.railsamay && bt.carry_forward && (

@@ -1,3 +1,4 @@
+import { liveTrainList } from "@/lib/railradar";
 import { NextResponse } from "next/server";
 import { fanOut } from "@/lib/alerts";
 import { parseLive, QuotaReached, railradar } from "@/lib/railradar";
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   await db.rpc("ensure_runs");
   const { data: runs } = await db.from("train_runs").select("id, train, run_date, status").eq("kind", "live").in("status", ["scheduled", "running"]);
   const log: string[] = [];
-  const liveTrains = (process.env.LIVE_TRAINS ?? "12015,12016").split(",").map((x) => x.trim());
+  const liveTrains = liveTrainList();
   for (const run of runs ?? []) {
     if (!liveTrains.includes(run.train)) continue;
     const bundle = await loadRun(db, run.id);
