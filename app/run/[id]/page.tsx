@@ -1,0 +1,35 @@
+import { notFound } from "next/navigation";
+import RunView from "@/components/RunView";
+import { loadRun, nowMinutes } from "@/lib/run";
+import { currentUser } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function RunPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ stop?: string }> }) {
+  const { id } = await params;
+  const { stop } = await searchParams;
+  const { sb, user } = await currentUser();
+  const b = await loadRun(sb, id);
+  if (!b) notFound();
+  const { data: trips } = await sb.from("saved_trips").select("dest_seq").eq("run_id", id).eq("user_id", user!.id);
+  const { data: bt } = await sb.from("backtest").select("*").eq("train", b.train.number);
+  const { data: plog } = await sb.from("prediction_log").select("seq, kind, predicted_at, actual_at").eq("run_id", id);
+  const lastReport = [...b.reports].sort((x, y) => (x.enteredAt ?? "").localeCompare(y.enteredAt ?? "")).at(-1);
+  const r: any = b.run;
+  return (
+    <RunView
+      runId={id}
+      train={{ number: b.train.number, name: b.train.name, source: b.train.source }}
+      run={{ simulated: r.kind === "replay" && b.reports.some((x) => x.source === "station_master"), date: r.run_date, kind: r.kind, replayOf: r.replay_of, status: r.status, exception: r.exception, feedCheckedAt: r.feed_checked_at }}
+      results={b.results}
+      originReason={b.originReason}
+      historyRuns={b.historyRuns}
+      savedSeqs={(trips ?? []).map((t) => t.dest_seq)}
+      initialStop={stop ? Number(stop) : undefined}
+      lastReport={lastReport ? { source: lastReport.source, enteredAt: lastReport.enteredAt ?? null, seq: lastReport.seq } : null}
+      nowMin={r.kind === "replay" ? null : nowMinutes(r.run_date)}
+      predictions={(plog ?? []).map((x) => ({ seq: x.seq, kind: x.kind, predicted: x.predicted_at, actual: x.actual_at }))}
+      backtest={(bt ?? []).map((x) => ({ method: x.method, mae: Number(x.mae), runs: x.runs, within10: x.within_10 ?? null, trainRuns: x.train_runs ?? null }))}
+    />
+  );
+}
