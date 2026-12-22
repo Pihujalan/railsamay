@@ -24,7 +24,7 @@ export function likelyFactors(o: {
     const change = b.arrDelay === null ? 0 : b.arrDelay - before;
     if (ha && hb && hb.samples >= 10 && change >= 3) {
       const d = hb.median - ha.median;
-      if (d >= 3) out.push({ text: `${a.name} to ${b.name}: this train usually loses about ${d} min here, so most of the ${change} min lost this time is normal for this stretch.`, source: `Median of ${hb.samples} past runs`, weight: change });
+      if (d >= 3) out.push({ text: d >= change * 0.7 ? `${a.name} to ${b.name}: this train usually loses about ${d} min here, so the ${change} min lost this time is normal for this stretch.` : `${a.name} to ${b.name}: this train usually loses about ${d} min here; this time it lost ${change}, more than usual.`, source: `Median of ${hb.samples} past runs`, weight: change });
     }
     // (d) Slack in the timetable: scheduled running time longer than what trains really take.
     const st = o.stretch[a.seq];

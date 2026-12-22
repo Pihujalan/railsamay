@@ -179,6 +179,7 @@ export default function RunView(p: Props) {
                     <td>
                       <div className={`time ${isReal(st) ? "" : "pred"}`}>{fmt(origin ? r.expDep : r.expArr)}</div>
                       <div className="time-sub">{st ? sourceText[st] : ""}</div>
+                      {!origin && !term && isReal(r.depStatus) && <div className="time-sub"><b>dep {fmt(r.expDep)}</b> · {sourceText[r.depStatus!]}</div>}
                       {pred && <div className="time-sub hide-sm">predicted {clock(pred.predicted!)}</div>}
                     </td>
                     <td>
@@ -239,7 +240,7 @@ export default function RunView(p: Props) {
                   <div className="cause-name">{x.label}</div>
                   <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
                   <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
-                  <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.reason}{x.kind === "reported" ? " · reported by station staff" : x.kind === "feed" ? " · real time from the live feed" : ""}</div>
+                  <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "feed" ? "Real time from the live feed, no cause given" : x.reason}{x.kind === "reported" ? " · reported by station staff" : ""}</div>
                 </div>
               ))}
               {!hasStaffReason && (whyDelay ?? 0) > 0 && (
