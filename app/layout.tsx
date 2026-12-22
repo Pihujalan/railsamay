@@ -25,7 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-2">Skip to content</a>
         <header className="topbar">
-          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-0 px-4 pt-2 sm:px-6 md:h-[71px] md:flex-nowrap md:pt-0">
+          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-0 px-4 py-2 sm:px-6 md:h-[71px] md:flex-nowrap md:py-0">
             <Link href={user ? "/trains" : "/"} className="brand" aria-label="RailSamay home">
               <span className="logo" aria-hidden="true" />
               <strong>Rail<span>Samay</span></strong>
