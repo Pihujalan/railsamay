@@ -146,3 +146,15 @@ export async function resetReplays() {
   await sb.from("train_runs").delete().eq("kind", "replay").eq("owner", user.id);
   revalidatePath("/trains");
 }
+
+// Admin only: run the live import now (the same code the hourly cron calls).
+export async function importNow(): Promise<{ log: string[] }> {
+  const { profile } = await currentUser();
+  if (profile?.role !== "admin") return { log: ["Only an admin can do this."] };
+  const { importLive } = await import("@/lib/importLive");
+  try {
+    return { log: await importLive() };
+  } catch (e) {
+    return { log: [`Failed: ${(e as Error).message}`] };
+  }
+}

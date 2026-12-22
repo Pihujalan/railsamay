@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
 import AdminLoad from "@/components/AdminLoad";
+import AdminLiveNow from "@/components/AdminLiveNow";
+import { liveTrainList } from "@/lib/railradar";
+import { todayIST } from "@/lib/run";
 import { decideRequest, removeAccess } from "../actions";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -16,6 +19,7 @@ export default async function Admin() {
     sb.from("trains").select("number, name, source, fetched_at"),
     sb.from("backtest").select("*"),
   ]);
+  const { data: liveRuns } = await sb.from("train_runs").select("train, run_date, feed_checked_at").eq("kind", "live").eq("run_date", todayIST()).in("train", liveTrainList());
   const t = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
     <div className="space-y-6">
@@ -23,6 +27,9 @@ export default async function Admin() {
         <h2 className="font-semibold">Real data</h2>
         <p className="text-sm text-slate-600">RailRadar requests this month: <b>{usage?.[0]?.used ?? 0}</b> of {process.env.RAILRADAR_MONTHLY_CAP ?? 450} (free plan 500; errors count too).</p>
         <ul className="text-xs text-slate-600">{(trains ?? []).map((x) => <li key={x.number}>{x.number} {x.name}: {x.source}, {t(x.fetched_at)}</li>)}</ul>
+        <h3 className="font-semibold">Live times</h3>
+        <AdminLiveNow lastChecks={(liveRuns ?? []).map((r: any) => ({ train: r.train, date: r.run_date, checked: r.feed_checked_at }))} />
+        <h3 className="font-semibold">Past runs</h3>
         <AdminLoad trainList={(trains ?? []).map((x) => x.number)} />
         {(bt ?? []).length > 0 && (
           <ul className="text-xs text-slate-600">{(bt ?? []).map((b) => <li key={b.train + b.method}>{b.train} {b.method === "railsamay" ? "RailSamay" : "carry delay forward"}: mean error {Number(b.mae)} min, {b.within_10 ?? "?"}% within 10 min, {b.train_runs ?? "?"} earlier runs to build, {b.runs} later runs to test</li>)}</ul>
