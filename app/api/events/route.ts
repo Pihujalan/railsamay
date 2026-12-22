@@ -63,7 +63,7 @@ export async function POST(req: Request) {
   });
   if (error) {
     const denied = error.code === "42501" || /row-level security/i.test(error.message);
-    return NextResponse.json({ error: denied ? "You are not assigned to this station." : error.message }, { status: denied ? 403 : 400 });
+    return NextResponse.json({ error: denied ? ((profile as any)?.demo && (bundle.run as any).kind !== "replay" ? "Reviewer accounts add delays on replays of real past runs, so live trains stay real. Start a replay from Track a train." : "You are not assigned to this station.") : error.message }, { status: denied ? 403 : 400 });
   }
   if (firstReport && predicted != null) {
     await adminClient().from("prediction_log").insert({ run_id: runId, seq, kind, predicted_at: isoOf(predicted, bundle.run.run_date), actual_at: isoOf(at, bundle.run.run_date) });

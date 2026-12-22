@@ -24,8 +24,8 @@ export async function currentUser() {
   const claims = data?.claims;
   if (!claims?.sub) return { sb, user: null as { id: string; email?: string } | null, profile: null, dbError: null as string | null };
   const user = { id: claims.sub as string, email: claims.email as string | undefined };
-  const { data: profile, error } = await sb.from("profiles").select("id, email, display_name, role").eq("id", user.id).maybeSingle();
+  const { data: profile, error } = await sb.from("profiles").select("id, email, display_name, role, demo").eq("id", user.id).maybeSingle();
   // A signed-in user always has a profile row, so a failed or empty read means the database setup is incomplete.
   const dbError = error ? error.message : profile ? null : "Your profile could not be read.";
-  return { sb, user, profile: profile as { id: string; email: string; display_name: string; role: "passenger" | "station_master" | "supervisor" | "admin" } | null, dbError };
+  return { sb, user, profile: profile as { id: string; email: string; display_name: string; role: "passenger" | "station_master" | "supervisor" | "admin"; demo?: boolean } | null, dbError };
 }

@@ -16,7 +16,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
     ? [...new Map((allStations ?? []).map((s: any) => [s.station, s.stations?.name ?? s.station])).entries()]
     : [...new Map((allStations ?? []).filter((s: any) => (assigned ?? []).some((a) => a.station === s.station)).map((s: any) => [s.station, s.stations?.name ?? s.station])).entries()];
   const { at } = await searchParams;
-  const station = at && options.some(([c]) => c === at) ? at : options[0]?.[0];
+  const station = at && options.some(([c]) => c === at) ? at : options.find(([c]) => c === "JP")?.[0] ?? options[0]?.[0];
   if (!station) return <p className="card text-sm">No station is assigned to you yet. An admin assigns stations.</p>;
 
   await sb.rpc("ensure_runs");
@@ -77,7 +77,12 @@ export default async function Station({ searchParams }: { searchParams: Promise<
           {options.length > 1 && <button className="btn-ghost">Open</button>}
         </form>
       </div>
-      <StationDesk key={station} rows={rows} reasons={[...REASONS]} history={history} />
+      {profile.demo && (
+        <p className="rounded-md bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200" role="note">
+          You&apos;re using a reviewer account. Check impact works on any train, and you can submit reports on replays of real past runs. Live trains stay real, so submitting on them is turned off. <a href="/trains" className="font-bold underline">Start a replay</a>
+        </p>
+      )}
+      <StationDesk key={station} rows={rows} reasons={[...REASONS]} history={history} reviewer={!!profile.demo} />
     </div>
   );
 }

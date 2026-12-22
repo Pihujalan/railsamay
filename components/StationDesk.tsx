@@ -20,7 +20,7 @@ const fromDateTime = (runDate: string, date: string, time: string) => {
   return days * 1440 + h * 60 + mi;
 };
 
-export default function StationDesk({ rows, reasons, history, initial }: { rows: Row[]; reasons: string[]; history: HistoryItem[]; initial?: { kind?: "arr" | "dep"; reason?: string } }) {
+export default function StationDesk({ rows, reasons, history, initial, reviewer = false }: { rows: Row[]; reasons: string[]; history: HistoryItem[]; initial?: { kind?: "arr" | "dep"; reason?: string }; reviewer?: boolean }) {
   const router = useRouter();
   const [pick, setPick] = useState(0);
   const row = rows[pick];
@@ -137,7 +137,8 @@ export default function StationDesk({ rows, reasons, history, initial }: { rows:
           {ok && <p className="rounded-md bg-emerald-100 p-3 text-sm text-emerald-800" role="status">{ok}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-ghost" onClick={check} disabled={busy || !date || !time}>Check impact</button>
-            <button type="button" className="btn-primary" onClick={save} disabled={busy || !preview || preview.check?.errors?.length > 0 || (needsReason && !reason)}>{done ? "Save correction" : "Submit report"}</button>
+            <button type="button" className="btn-primary" onClick={save} disabled={busy || !preview || preview.check?.errors?.length > 0 || (needsReason && !reason) || (reviewer && !row.replay)}>{done ? "Save correction" : "Submit report"}</button>
+            {reviewer && !row.replay && <span className="subline self-center">Reviewer accounts submit on replays only.</span>}
           </div>
         </div>
       </section>

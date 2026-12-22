@@ -217,7 +217,7 @@ export default function RunView(p: Props) {
                   <div className="cause-desc">{x.reason} · {x.kind === "reported" ? "reported by station staff" : x.kind === "feed" ? "real time from the live feed" : "estimate from real running times"}</div>
                 </div>
               ))}
-              <div className="total"><span>Net delay</span><strong className={(whyDelay ?? 0) <= 0 ? "text-emerald-800" : ""}>{signed(whyDelay)}</strong></div>
+              <div className="total"><span>Net delay</span><strong style={(whyDelay ?? 0) <= 0 ? { color: "var(--green)" } : undefined}>{signed(whyDelay)}</strong></div>
               <p className="subline">Every part comes from a real report or a real running time, and the parts add up to the total. A reason appears only when station staff gave one.</p>
               {bt.railsamay && bt.carry_forward && (
                 <p className="subline mt-2">
