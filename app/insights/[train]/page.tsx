@@ -1,10 +1,12 @@
 import Link from "next/link";
+import Coach from "@/components/Coach";
 import { currentUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function Insights({ params }: { params: Promise<{ train: string }> }) {
+export default async function Insights({ params, searchParams }: { params: Promise<{ train: string }>; searchParams: Promise<{ tour?: string }> }) {
   const { train } = await params;
+  const { tour } = await searchParams;
   const { sb } = await currentUser();
   const [{ data: t }, { data: stops }, { data: st }, { data: hs }, { data: hist }, { data: bt }, { data: allTrains }] = await Promise.all([
     sb.from("trains").select("*").eq("number", train).single(),
@@ -34,12 +36,22 @@ export default async function Insights({ params }: { params: Promise<{ train: st
   const synth = new Set((hist ?? []).filter((h) => h.synthetic).map((h) => h.run_date)).size;
   return (
     <div className="space-y-5">
+      {tour === "4" && (
+        <Coach
+          label="Usual delays"
+          steps={[
+            { target: "bars", text: "Where this train usually loses time, from 28 days of real runs." },
+            { target: "accuracy", text: "We tested the estimates on runs the model never saw. This is how close they got." },
+          ]}
+          finish={<Link href="/board?tour=5" className="btn-primary">See the station board</Link>}
+        />
+      )}
       <div className="intro"><h1>{train} {t?.name}</h1><p>Where it usually loses time · {runs} real runs</p></div>
       <nav className="flex flex-wrap gap-2" aria-label="Other trains">
         {(allTrains ?? []).map((x: any) => <Link key={x.number} href={`/insights/${x.number}`} className={`status ${x.number === train ? "ok" : "plain"}`}>{x.number}</Link>)}
       </nav>
       {bars.length === 0 && <p className="card text-sm">No real history loaded yet.</p>}
-      <div className="card space-y-2">
+      <div className="card space-y-2" data-coach="bars">
         {bars.map((b) => (
           <div key={b.label} className="text-sm">
             <div className="flex justify-between"><span>{b.label}</span><span className={b.change > 0 ? "text-rose-700" : "text-emerald-700"}>{b.change > 0 ? "+" : b.change < 0 ? "−" : ""}{Math.abs(b.change)} min</span></div>
@@ -69,7 +81,7 @@ export default async function Insights({ params }: { params: Promise<{ train: st
       {(bt ?? []).length > 0 && (() => {
         const rs = (bt ?? []).find((b: any) => b.method === "railsamay"), cf = (bt ?? []).find((b: any) => b.method !== "railsamay");
         return (
-          <section className="panel workpanel">
+          <section className="panel workpanel" data-coach="accuracy">
             <h2 className="mb-1 text-base font-extrabold">How accurate is it?</h2>
             <p className="subline mb-3">Tested on {rs?.runs ?? cf?.runs} runs it never saw.</p>
             <div className="grid gap-3 sm:grid-cols-2">

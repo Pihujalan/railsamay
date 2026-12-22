@@ -106,7 +106,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
       <section className="panel workpanel" aria-labelledby="report-h">
         <h2 id="report-h">Confirm a train</h2>
 
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-2" data-coach="train-list">
           <legend className="label mb-1">Train</legend>
           {rows.map((r, i) => (
             <label key={r.runId} className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-md border px-3 py-2 ${i === pick ? "border-indigo-600 bg-indigo-50" : "border-slate-200"}`}>
@@ -123,7 +123,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
             {row.schedArr !== null && <button type="button" aria-pressed={kind === "arr"} onClick={() => pickKind("arr")}>Arrival</button>}
             {row.schedDep !== null && <button type="button" aria-pressed={kind === "dep"} onClick={() => pickKind("dep")}>Departure</button>}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 p-3">
+          <div data-coach="time-card" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 p-3">
             <div>
               <div className="text-sm text-slate-600">{pre(row, kind).time === time && pre(row, kind).date === date ? `From the ${kind === "arr" ? row.srcArr : row.srcDep}` : "Changed by you"} · scheduled {fmt(kind === "arr" ? row.schedArr : row.schedDep)}</div>
               <div className="clock text-indigo-700">{time || "--:--"}</div>
@@ -170,14 +170,14 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
           {error && <p className="text-sm font-bold text-rose-700" role="alert">{error}</p>}
           {ok && <p className="rounded-md bg-emerald-100 p-3 text-sm text-emerald-800" role="status">{ok}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary" onClick={confirmNow} disabled={busy || !date || !time || (reviewer && !row.replay)}>{done ? `Correct ${kind === "arr" ? "arrival" : "departure"} to ${time}` : `Confirm ${kind === "arr" ? "arrival" : "departure"} at ${time}`}</button>
+            <button type="button" data-coach="confirm" className="btn-primary" onClick={confirmNow} disabled={busy || !date || !time || (reviewer && !row.replay)}>{done ? `Correct ${kind === "arr" ? "arrival" : "departure"} to ${time}` : `Confirm ${kind === "arr" ? "arrival" : "departure"} at ${time}`}</button>
             {reviewer && !row.replay && <span className="subline self-center">Demo accounts save on replays only.</span>}
           </div>
         </div>
       </section>
 
       <div className="space-y-4">
-        <section className="panel workpanel" aria-labelledby="impact-h">
+        <section className="panel workpanel" aria-labelledby="impact-h" data-coach="impact">
           <h3 id="impact-h">Effect on later stations</h3>
           {!preview?.impact ? (
             <p className="subline">Shows here as you set a time.</p>

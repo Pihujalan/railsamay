@@ -129,17 +129,17 @@ export default function RunView(p: Props) {
           {(stale || (p.liveTracked === false && p.run.kind !== "replay")) && (
             <p className="subline px-5 pt-2">{stale ? "No fresh data for 45 min, so these are estimates." : `Live times for ${(p.liveList ?? []).join(" and ")} only.`}</p>
           )}
-          <JourneyTrack
+          <div data-coach="journey"><JourneyTrack
             results={p.results}
             nowMin={p.nowMin}
             destSeq={dest}
             lastUpdate={p.lastReport && lastName ? `${p.lastReport.kind === "dep" ? "left" : "reached"} ${lastName}${p.lastReport.at != null ? ` at ${fmt(p.lastReport.at)}` : ""} (${p.lastReport.source === "station_master" ? "station staff" : "live feed"})` : null}
-          />
+          /></div>
           <div className="panel-head">
             <h3>Journey timetable</h3>
             <div className="legend" aria-hidden="true"><span><i className="past" />Real time</span><span><i className="future" />Estimated</span></div>
           </div>
-          <table className="route-table">
+          <table className="route-table" data-coach="timetable">
             <thead>
               <tr><th scope="col">Station</th><th scope="col">Sched.</th><th scope="col">Real / est.</th><th scope="col">Delay</th></tr>
             </thead>
@@ -173,12 +173,12 @@ export default function RunView(p: Props) {
           </table>
           <div className="tablefoot">
             <span>Tap a delay to see why.</span>
-            <Link href={`/insights/${p.train.number}`} className="font-bold text-indigo-700 underline">Usual delays</Link>
+            <Link href={`/insights/${p.train.number}`} data-coach="insights-link" className="font-bold text-indigo-700 underline">Usual delays</Link>
           </div>
         </section>
 
         <aside className="side">
-          <section className="panel arrival-panel" aria-label="Your arrival">
+          <section className="panel arrival-panel" aria-label="Your arrival" data-coach="arrival">
             <div className="arrival">
               <div className="flex items-center justify-between">
                 <label htmlFor="dest" className="label">{d.seq === first.seq ? "Departure" : "Your stop"}</label>
@@ -198,6 +198,7 @@ export default function RunView(p: Props) {
               </div>
               <p className="subline mt-2">{destReal ? (destStatus === "reported" ? "Reported by staff" : "Live feed") : "Estimate"}</p>
               <button
+                data-coach="alert-btn"
                 className={`${saved ? "btn-ghost" : "btn-primary"} mt-3 w-full`}
                 disabled={saved || pending}
                 onClick={() => start(async () => { const r = await saveTrip(p.runId, dest); setMsg(r?.error ?? "Saved. You'll get an alert when this time moves."); })}
@@ -209,7 +210,7 @@ export default function RunView(p: Props) {
             </div>
           </section>
 
-          <section className="panel why-panel" data-weather-points={Object.keys(p.weather ?? {}).length} id="why-panel" ref={whyRef} aria-live="polite" aria-label="Why is it late">
+          <section data-coach="why" className="panel why-panel" data-weather-points={Object.keys(p.weather ?? {}).length} id="why-panel" ref={whyRef} aria-live="polite" aria-label="Why is it late">
             <div className="why">
               <h3>{(whyDelay ?? 0) > 0 ? `Why is it late at ${w.name}?` : `Why this time at ${w.name}?`}</h3>
               {(() => { const t = inShort(p.results, w.seq, p.history, p.originReason, { weather: p.weather, stretch: p.stretch }); return t && parts.length > 0 ? <p className="in-short">{t}</p> : null; })()}

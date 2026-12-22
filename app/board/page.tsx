@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Coach from "@/components/Coach";
 import { fmt } from "@/lib/cascade";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
@@ -6,11 +7,11 @@ import { currentUser } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 // Station board: every live run calling at one station, with its real or expected time.
-export default async function Board({ searchParams }: { searchParams: Promise<{ at?: string }> }) {
+export default async function Board({ searchParams }: { searchParams: Promise<{ at?: string; tour?: string }> }) {
   const { sb } = await currentUser();
   const { data: stops } = await sb.from("train_stops").select("station, stations(name)");
   const options = [...new Map((stops ?? []).map((s: any) => [s.station, s.stations?.name ?? s.station])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  const { at } = await searchParams;
+  const { at, tour } = await searchParams;
   const station = at && options.some(([c]) => c === at) ? at : options.find(([c]) => c === "JP")?.[0] ?? options[0]?.[0];
   await sb.rpc("ensure_runs");
   const { data: runs } = await sb.from("train_runs").select("id, train, run_date, status, trains(name)").eq("kind", "live");
@@ -41,8 +42,15 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
   const name = options.find(([c]) => c === station)?.[1];
   return (
     <div className="space-y-5">
+      {tour === "5" && (
+        <Coach
+          label="Station board"
+          steps={[{ target: "board", text: "Every train at one station today, like the screen on the platform. That's the tour." }]}
+          finish={<Link href="/trains" className="btn-primary">Start using it</Link>}
+        />
+      )}
       <div className="intro"><h1>Station board</h1><p>Trains at one station today.</p></div>
-      <section className="panel workpanel">
+      <section className="panel workpanel" data-coach="board">
         <form className="mb-4 flex flex-wrap items-end gap-3">
           <label className="flex min-w-[220px] flex-1 flex-col gap-1">
             <span className="label">Station</span>

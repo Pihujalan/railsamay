@@ -74,7 +74,7 @@ export default async function Home() {
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-indigo-700 md:text-5xl">Where is my train, and why is it late?</h1>
           <p className="text-lg text-slate-600">Live trains through Jaipur, on real data.</p>
           <div className="flex flex-wrap gap-3">
-            <form action={startTour}><button className="btn-primary">Take the 2-minute tour</button></form>
+            <form action={startTour}><button className="btn-primary">Take the guided tour</button></form>
             <Link href="/login" className="btn-ghost">Sign in</Link>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { quickSignIn } from "@/app/actions";
 import { redirect } from "next/navigation";
 import StationDesk from "@/components/StationDesk";
+import Coach from "@/components/Coach";
 import { fmt } from "@/lib/cascade";
 import { loadRun, nowMinutes, REASONS } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
@@ -92,10 +93,16 @@ export default async function Station({ searchParams }: { searchParams: Promise<
         <p className="subline" role="note">Demo account: you can save on replays only. <a href="/trains" className="font-bold underline">Start a replay</a></p>
       )}
       {tour && tourRun && (
-        <div className="tour" role="note">
-          <b>Step 2 of 3 · Station master.</b> Tap <b>Change time</b>, set 11:15, pick a reason, then <b>Confirm</b>.
-          <form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><button className="btn-primary mt-2">Next: back to the passenger</button></form>
-        </div>
+        <Coach
+          label="Station master"
+          steps={[
+            { target: "train-list", text: "You are the station master at Jaipur. These are trains at your station." },
+            { target: "time-card", text: "Tap Change time and set the departure to 11:15. Pick a reason if asked." },
+            { target: "impact", text: "Before you save, see how every later station moves." },
+            { target: "confirm", text: "Press Confirm. Passengers further down the line get the new time at once." },
+          ]}
+          finish={<form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><button className="btn-primary">Back to the passenger</button></form>}
+        />
       )}
       <StationDesk key={station} rows={rows} reasons={[...REASONS]} history={history} reviewer={!!profile.demo} initial={tourRun ? { kind: "dep", runId: tourRun } : undefined} />
     </div>

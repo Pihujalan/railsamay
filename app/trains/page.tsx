@@ -69,7 +69,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
       <div className="intro flex flex-wrap items-end justify-between gap-2">
         <div><h1>Track your train</h1></div>
         <div className="flex items-center gap-3">
-          {profile?.demo && <form action={startTour}><button className="btn-primary">Take the 2-minute tour</button></form>}
+          {profile?.demo && <form action={startTour}><button className="btn-primary">Take the guided tour</button></form>}
         </div>
       </div>
       <TrackForm trains={formTrains} />

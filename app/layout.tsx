@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             )}
             <div className="ml-auto flex items-center gap-2">
               {user && (
-                <Link href="/alerts" className="iconbtn" aria-label={unread ? `Alerts, ${unread} unread` : "Alerts"}>
+                <Link href="/alerts" data-coach="bell" className="iconbtn" aria-label={unread ? `Alerts, ${unread} unread` : "Alerts"}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20h4" /></svg>
                   {unread > 0 && <span className="badge-count">{unread > 9 ? "9+" : unread}</span>}
                 </Link>

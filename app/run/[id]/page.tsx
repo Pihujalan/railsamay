@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { quickSignIn } from "@/app/actions";
 import RunView from "@/components/RunView";
+import Coach from "@/components/Coach";
 import { loadRun, nowMinutes } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
 import { liveTrainList } from "@/lib/railradar";
@@ -28,15 +29,27 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     return hit && hit.seq !== b.results[0].seq ? hit.seq : undefined;
   };
   const tourBanner = tour === "1" ? (
-    <div className="tour" role="note">
-      <b>Step 1 of 3 · Passenger.</b> You&apos;re on a real past run, going to Kishangarh.
-      <form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><button className="btn-primary mt-2">Next: be the station master</button></form>
-    </div>
+    <Coach
+      label="Passenger"
+      steps={[
+        { target: "journey", text: "This is the train on its way. Real times from a past run of 12015." },
+        { target: "arrival", text: "Your stop, Kishangarh: the planned time and the time it will really reach." },
+        { target: "why", text: "Here is why it is late, split stop by stop. The biggest cause comes first." },
+        { target: "alert-btn", text: "Save the trip to get an alert when the time changes." },
+      ]}
+      finish={<form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><button className="btn-primary">Be the station master</button></form>}
+    />
   ) : tour === "3" ? (
-    <div className="tour" role="note">
-      <b>Step 3 of 3 · Passenger.</b> Check the bell, and the new time at Kishangarh.
-      <div className="mt-2"><Link href="/trains" className="btn-ghost">Finish the tour</Link></div>
-    </div>
+    <Coach
+      label="Passenger again"
+      steps={[
+        { target: "bell", text: "The bell has a new alert: the station master's change reached you." },
+        { target: "arrival", text: "Your time at Kishangarh moved by itself. Nobody had to retype it." },
+        { target: "why", text: "The reason the station master picked now shows here, marked as confirmed by staff." },
+        { target: "insights-link", text: "Next, see how this train usually runs." },
+      ]}
+      finish={<Link href={`/insights/${b.train.number}?tour=4`} className="btn-primary">See usual delays</Link>}
+    />
   ) : null;
   return (
     <>
