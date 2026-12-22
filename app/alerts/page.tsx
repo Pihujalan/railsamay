@@ -60,9 +60,9 @@ export default async function MyJourneys() {
           </div>
           {(notes ?? []).length === 0 && <p className="subline">No alerts yet. You get one when your stop&apos;s expected time moves by 5 min or more, a reason is reported, or the train is 2 stops away.</p>}
           {(notes ?? []).map((n) => (
-            <div key={n.id} className={`row-item block ${n.read_at ? "" : "-mx-2 rounded-md bg-indigo-50 px-2"}`}>
-              <div className="flex justify-between gap-2"><b>{n.title}</b><span className="subline whitespace-nowrap">{t(n.created_at)}</span></div>
-              <p className="subline">{n.body}</p>
+            <div key={n.id} className={`border-b border-slate-200 py-3 last:border-0 ${n.read_at ? "" : "-mx-2 rounded-md bg-indigo-50 px-2"}`}>
+              <div className="flex items-baseline justify-between gap-3"><b className="min-w-0">{n.title}</b><span className="subline shrink-0 whitespace-nowrap">{t(n.created_at)}</span></div>
+              <p className="subline mt-1">{n.body}</p>
             </div>
           ))}
         </section>

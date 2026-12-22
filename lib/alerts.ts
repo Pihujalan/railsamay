@@ -27,16 +27,17 @@ export async function fanOut(runId: string) {
     // Live runs wait 10 min between small changes so passengers are not spammed; replays are demos, so no wait.
     const cooldown = (bundle.run as any).kind === "replay" ? 0 : 10;
     if (last !== null && Math.abs(change) >= 5 && (since >= cooldown || Math.abs(change) >= 15)) {
-      messages.push(`Now expected at ${dest.name} ${fmt(eta)} (${dest.arrDelay! >= 0 ? "+" : ""}${dest.arrDelay} min), ${change > 0 ? "later" : "earlier"} by ${Math.abs(change)} min.`);
+      const d = dest.arrDelay ?? 0;
+      messages.push(`${dest.name} now expected at ${fmt(eta)}, ${d > 0 ? `${d} min late` : d < 0 ? `${-d} min early` : "on time"} (${Math.abs(change)} min ${change > 0 ? "later" : "earlier"} than the last alert).`);
     }
     if (latestReason && latestReason.seq <= t.dest_seq && messages.length) {
       const where = bundle.results.find((r) => r.seq === latestReason.seq)?.name;
-      messages.push(`Reason reported at ${where}: ${latestReason.reason}.`);
+      messages.push(`Station staff at ${where} reported: ${latestReason.reason}.`);
     }
     // Two halts away, based on the last real report.
     const lastReal = bundle.results.reduce((k, r, i) => (r.arrReport || r.depReport ? i : k), -1);
     const near = lastReal >= 0 && idx - lastReal <= 2 && idx > lastReal && !t.near_alert_sent;
-    if (near) messages.push(`Your train is ${idx - lastReal} halt${idx - lastReal > 1 ? "s" : ""} from ${dest.name}.`);
+    if (near) messages.push(idx - lastReal === 1 ? `${dest.name} is the next stop.` : `${dest.name} is 2 stops away.`);
     if (["cancelled", "diverted"].includes(bundle.run.status)) messages.push(`This run is ${bundle.run.status}. Check before you travel.`);
     if (!messages.length) {
       if (last === null) await db.from("saved_trips").update({ last_alerted_eta: eta }).eq("id", t.id);
