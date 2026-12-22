@@ -21,7 +21,9 @@ export async function userClient() {
 export async function currentUser() {
   const sb = await userClient();
   const { data } = await sb.auth.getUser();
-  if (!data.user) return { sb, user: null, profile: null };
-  const { data: profile } = await sb.from("profiles").select("id, email, display_name, role").eq("id", data.user.id).single();
-  return { sb, user: data.user, profile: profile as { id: string; email: string; display_name: string; role: "passenger" | "station_master" | "admin" } | null };
+  if (!data.user) return { sb, user: null, profile: null, dbError: null as string | null };
+  const { data: profile, error } = await sb.from("profiles").select("id, email, display_name, role").eq("id", data.user.id).maybeSingle();
+  // A signed-in user always has a profile row, so a failed or empty read means the database setup is incomplete.
+  const dbError = error ? error.message : profile ? null : "Your profile could not be read.";
+  return { sb, user: data.user, profile: profile as { id: string; email: string; display_name: string; role: "passenger" | "station_master" | "supervisor" | "admin" } | null, dbError };
 }

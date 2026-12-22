@@ -12,7 +12,7 @@ const roleName: Record<string, string> = { passenger: "Passenger", station_maste
 const roleShort: Record<string, string> = { passenger: "P", station_master: "SM", supervisor: "SV", admin: "A" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { sb, user, profile } = await currentUser();
+  const { sb, user, profile, dbError } = await currentUser();
   let unread = 0;
   if (user) {
     const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
@@ -57,7 +57,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </div>
         </header>
-        <main id="main" className="mx-auto max-w-[1240px] px-4 py-7 sm:px-6">{children}</main>
+        <main id="main" className="mx-auto max-w-[1240px] px-4 py-7 sm:px-6">
+          {dbError && (
+            <div className="mb-5 rounded-md bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200" role="alert">
+              <b>RailSamay can&apos;t read its database right now,</b> so trains and roles won&apos;t show. ({dbError}) If you run this site, re-run <code>supabase/schema.sql</code> in the Supabase SQL Editor.
+            </div>
+          )}
+          {children}
+        </main>
         <footer className="mx-auto flex max-w-[1240px] flex-col justify-between gap-2 border-t border-slate-200 px-4 py-4 text-xs text-slate-600 sm:flex-row sm:px-6">
           <span>RailSamay · Times in IST, 24-hour clock</span>
           <span>Timetables and observed times from the RailRadar API (crowd-sourced GPS, not official Indian Railways data). Reasons come only from station staff. <Link href="/how-it-works" className="underline">How it works</Link></span>
