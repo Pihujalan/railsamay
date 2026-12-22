@@ -98,6 +98,9 @@ create table if not exists public.profiles (
   display_name text,
   role text not null default 'passenger' check (role in ('passenger','station_master','supervisor','admin'))
 );
+-- Shared one-click reviewer accounts: real accounts, but their reports go only on their own replays,
+-- so a reviewer's test delay can never reach real passengers on a live train.
+alter table public.profiles add column if not exists demo boolean not null default false;
 create table if not exists public.station_assignments (
   user_id uuid not null references public.profiles(id) on delete cascade,
   station text not null references public.stations(code),
@@ -192,6 +195,7 @@ $$;
 -- Who may add a time at halt p_seq of run p_run:
 --   live runs:   admin or supervisor anywhere; a station master only at their assigned stations
 --   replay runs: only the reviewer who owns the replay, and only with a staff role (same station rule)
+--   one-click reviewer accounts (profiles.demo): replays only, never live runs
 create or replace function public.can_report(p_run uuid, p_seq int) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
@@ -200,6 +204,7 @@ language sql stable security definer set search_path = public as $$
     join public.train_stops s on s.train = r.train and s.seq = p_seq
     where r.id = p_run
       and (r.kind = 'live' or r.owner = auth.uid())
+      and not (r.kind = 'live' and coalesce((select p.demo from public.profiles p where p.id = auth.uid()), false))
       and (
         public.my_role() in ('admin','supervisor')
         or (public.my_role() = 'station_master'

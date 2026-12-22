@@ -9,7 +9,28 @@ export async function signIn(_: unknown, form: FormData) {
   const sb = await userClient();
   const { error } = await sb.auth.signInWithPassword({ email: String(form.get("email")), password: String(form.get("password")) });
   if (error) return { error: error.message };
-  redirect(String(form.get("next") || "/trains"));
+  redirect(safeNext(form.get("next")));
+}
+
+// Only same-site paths, so a crafted link can't send someone elsewhere after sign-in.
+const safeNext = (v: FormDataEntryValue | null) => { const s = String(v || ""); return s.startsWith("/") && !s.startsWith("//") ? s : "/trains"; };
+
+// One-click sign-in for reviewers. Each button signs in to a real Supabase account on the server;
+// the email and password live only in Vercel environment variables and never reach the browser.
+const QUICK = { passenger: "PASSENGER", station_master: "STATION_MASTER", supervisor: "SUPERVISOR" } as const;
+export type QuickRole = keyof typeof QUICK;
+export async function quickRoles(): Promise<QuickRole[]> {
+  return (Object.keys(QUICK) as QuickRole[]).filter((r) => process.env[`DEMO_${QUICK[r]}_EMAIL`] && process.env[`DEMO_${QUICK[r]}_PASSWORD`]);
+}
+export async function quickSignIn(role: QuickRole) {
+  if (!(role in QUICK)) return;
+  const email = process.env[`DEMO_${QUICK[role]}_EMAIL`], password = process.env[`DEMO_${QUICK[role]}_PASSWORD`];
+  if (!email || !password) return;
+  const sb = await userClient();
+  await sb.auth.signOut();
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) redirect(`/login?quick=failed`);
+  redirect(role === "passenger" ? "/trains" : "/station");
 }
 
 export async function signUp(_: unknown, form: FormData) {

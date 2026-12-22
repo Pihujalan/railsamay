@@ -88,3 +88,23 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
 delete from public.train_runs;  -- RLS limits this to own replays
 reset role;
 select kind, count(*) from public.train_runs group by kind order by kind;
+-- One-click reviewer station master (demo): refused on live runs, allowed on own replay
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000f','demo-sm@test');
+update public.profiles set role='station_master', demo=true where email='demo-sm@test';
+insert into public.station_assignments values ('00000000-0000-0000-0000-00000000000f','JP');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000f';
+do $$ begin
+  insert into public.run_events (run_id, seq, kind, actual_at, source, entered_by)
+  select id, 8, 'arr', now(), 'station_master', '00000000-0000-0000-0000-00000000000f' from public.train_runs where train='12015' and kind='live' limit 1;
+  raise exception 'FAIL: demo account wrote on a live run';
+exception when insufficient_privilege then raise notice 'OK: demo account refused on live run';
+end $$;
+insert into public.train_runs (train, run_date, kind, owner, replay_of) values ('12015', current_date, 'replay', '00000000-0000-0000-0000-00000000000f', current_date - 4);
+insert into public.run_events (run_id, seq, kind, actual_at, source, entered_by)
+select id, 8, 'arr', now(), 'station_master', '00000000-0000-0000-0000-00000000000f' from public.train_runs where kind='replay' and owner='00000000-0000-0000-0000-00000000000f' limit 1;
+\echo 'OK: demo account wrote on its own replay'
+-- A demo account cannot clear its own demo flag
+update public.profiles set demo=false where id='00000000-0000-0000-0000-00000000000f';
+reset role;
+select demo as demo_flag_still_set from public.profiles where email='demo-sm@test';

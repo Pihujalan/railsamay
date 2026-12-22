@@ -12,7 +12,11 @@ insert into public.station_assignments (user_id, station)
 select id, 'JP' from public.profiles where email = 'STATION_MASTER_EMAIL_HERE'
 on conflict do nothing;
 
+-- The one-click reviewer accounts (passenger, station master, supervisor) report only on their own replays.
+-- Admin is not a one-click account.
+update public.profiles set demo = (email in ('PASSENGER_EMAIL_HERE', 'STATION_MASTER_EMAIL_HERE', 'SUPERVISOR_EMAIL_HERE'));
+
 -- Check: you should see four rows with the right roles.
-select email, role,
+select email, role, demo,
   (select string_agg(station, ',') from public.station_assignments a where a.user_id = p.id) as stations
 from public.profiles p order by role;

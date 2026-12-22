@@ -43,6 +43,7 @@ Supabase Auth with email and password. Sign-up is open to anyone; a new account 
 - a station master can write only at assigned stations, and cannot pose as the live feed or promote themselves
 - reports cannot be edited or deleted, only corrected by a new row
 - replays are private to the reviewer who made them; reset deletes only their own
+- one-click reviewer accounts (passenger, Jaipur station master, supervisor) are real accounts signed in on the server from Vercel environment variables; they report only on their own replays, so a reviewer's test delay never reaches passengers on a live train. Admin has no one-click button.
 
 Tests: `npx vitest run` (cascade, breakdown, backtest) and `tests/sql/rls_test.sql` (permissions, run against a Postgres with `tests/sql/supabase_stub.sql`).
 
@@ -65,4 +66,4 @@ Tests: `npx vitest run` (cascade, breakdown, backtest) and `tests/sql/rls_test.s
 
 ## Environment variables
 
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAILRADAR_API_KEY`, `RAILRADAR_MONTHLY_CAP` (450), `LIVE_TRAINS` (12015,12016), `CRON_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAILRADAR_API_KEY`, `RAILRADAR_MONTHLY_CAP` (450), `LIVE_TRAINS` (12015,12016), `CRON_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and for one-click sign-in `DEMO_PASSENGER_EMAIL`, `DEMO_PASSENGER_PASSWORD`, `DEMO_STATION_MASTER_EMAIL`, `DEMO_STATION_MASTER_PASSWORD`, `DEMO_SUPERVISOR_EMAIL`, `DEMO_SUPERVISOR_PASSWORD`.
