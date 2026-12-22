@@ -24,7 +24,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
   const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, owner, created_at, trains(name)");
   // Keep the desk short (and fast): every live run, but only the 3 newest replays plus the one the tour opened.
   const replays = (runs ?? []).filter((r) => r.kind === "replay").sort((a: any, b: any) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
-  const keep = new Set([...replays.slice(0, 3).map((r) => r.id), ...(tourRun ? [tourRun] : [])]);
+  const keep = new Set(tourRun ? [tourRun] : replays.slice(0, 3).map((r) => r.id));
   const shown = (runs ?? []).filter((r) => r.kind !== "replay" || keep.has(r.id));
   const rows = [];
   for (const r of shown) {
@@ -78,15 +78,15 @@ export default async function Station({ searchParams }: { searchParams: Promise<
           <h1>Station desk</h1>
           <p>{stationName}</p>
         </div>
-        <form className="flex flex-wrap items-end gap-2">
+        {options.length > 1 && <form className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1">
             <span className="label">{wide ? "Any station" : options.length > 1 ? "Your stations" : "Your station"}</span>
             <select name="at" defaultValue={station} className="input w-auto font-bold">
               {options.map(([c, n]) => <option key={c} value={c}>{n} ({c})</option>)}
             </select>
           </label>
-          {options.length > 1 && <button className="btn-ghost">Open</button>}
-        </form>
+          <button className="btn-ghost">Open</button>
+        </form>}
       </div>
       {profile.demo && !tour && (
         <p className="subline" role="note">Demo account: you can save on replays only. <a href="/trains" className="font-bold underline">Start a replay</a></p>

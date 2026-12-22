@@ -116,10 +116,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
           ))}
         </fieldset>
 
-        <div className="station-summary my-4">
-          <div><small>Scheduled</small><b>{fmt(kind === "arr" ? row.schedArr : row.schedDep)}</b></div>
-          <div><small>Expected</small><b>{kind === "arr" ? row.expArr : row.expDep}</b></div>
-        </div>
+        <div className="my-3" />
 
         <div className="space-y-4">
           <div role="group" aria-label="What are you reporting?" className="segmented">
@@ -128,7 +125,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 p-3">
             <div>
-              <div className="text-sm text-slate-600">{pre(row, kind).time === time && pre(row, kind).date === date ? `From the ${kind === "arr" ? row.srcArr : row.srcDep}` : "Changed by you"}</div>
+              <div className="text-sm text-slate-600">{pre(row, kind).time === time && pre(row, kind).date === date ? `From the ${kind === "arr" ? row.srcArr : row.srcDep}` : "Changed by you"} · scheduled {fmt(kind === "arr" ? row.schedArr : row.schedDep)}</div>
               <div className="clock text-indigo-700">{time || "--:--"}</div>
             </div>
             <button type="button" className="btn-ghost" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Change time"}</button>
