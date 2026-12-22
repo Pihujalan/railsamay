@@ -38,7 +38,8 @@ export default async function Station({ searchParams }: { searchParams: Promise<
     if (!replay && (now! < due - 480 || now! > (h.expDep ?? due) + 180)) continue;
     rows.push({
       runId: r.id,
-      label: `${r.train} ${(r as any).trains?.name}${replay ? ` · replay of real run ${r.replay_of} · ${r.owner === user?.id ? "yours" : "shared"}, started ${new Date((r as any).created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}, ${((n) => `${n} staff report${n === 1 ? "" : "s"}`)(b.reports.filter((x) => x.source === "station_master").length)}` : ` · ${r.run_date}`}`,
+      label: `${r.train} ${(r as any).trains?.name}`,
+      sub: replay ? `Replay of ${new Date(r.replay_of + "T12:00:00+05:30").toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · started ${new Date((r as any).created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}` : "Today",
       replay,
       seq: h.seq,
       name: h.name,
@@ -75,7 +76,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
       <div className="intro flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1>Station desk</h1>
-          <p>Record a real arrival or departure at {stationName} and see how it moves every later station.</p>
+          <p>{stationName}</p>
         </div>
         <form className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1">
@@ -87,15 +88,13 @@ export default async function Station({ searchParams }: { searchParams: Promise<
           {options.length > 1 && <button className="btn-ghost">Open</button>}
         </form>
       </div>
-      {profile.demo && (
-        <p className="rounded-md bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200" role="note">
-          You&apos;re using a reviewer account. Check impact works on any train, and you can submit reports on replays of real past runs. Live trains stay real, so submitting on them is turned off. <a href="/trains" className="font-bold underline">Start a replay</a>
-        </p>
+      {profile.demo && !tour && (
+        <p className="subline" role="note">Demo account: you can save on replays only. <a href="/trains" className="font-bold underline">Start a replay</a></p>
       )}
       {tour && tourRun && (
         <div className="tour" role="note">
-          <b>Tour, step 2 of 3: you are the Jaipur station master.</b> The demo replay is selected and the departure time is filled in. To make the train late, tap <b>Change time</b> and set about 30 minutes after the scheduled 10:45, tap what happened, then <b>Confirm departure</b>.
-          <form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><button className="btn-primary mt-2">Next: see it as the passenger</button></form>
+          <b>Step 2 of 3 · Station master.</b> Tap <b>Change time</b>, set 11:15, pick a reason, then <b>Confirm</b>.
+          <form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><button className="btn-primary mt-2">Next: back to the passenger</button></form>
         </div>
       )}
       <StationDesk key={station} rows={rows} reasons={[...REASONS]} history={history} reviewer={!!profile.demo} initial={tourRun ? { kind: "dep", runId: tourRun } : undefined} />

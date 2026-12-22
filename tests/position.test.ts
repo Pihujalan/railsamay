@@ -60,13 +60,13 @@ describe("partEvidence", () => {
   ] as any;
   const hist = { 2: { median: 4, p25: 0, p75: 8, samples: 20 }, 3: { median: 21, p25: 10, p75: 30, samples: 20 } } as any;
   it("says a stretch loss is normal when it matches past runs", () => {
-    expect(partEvidence("B to C", 19, res, hist)).toBe("Normal for this stretch: it usually loses about 17 min here");
+    expect(partEvidence("B to C", 19, res, hist)).toBe("Usual here");
   });
   it("says when a stretch is worse than usual", () => {
-    expect(partEvidence("A to B", 12, res, hist)).toBe("8 min worse than usual: it usually loses about 4 min here");
+    expect(partEvidence("A to B", 12, res, hist)).toBe("8 min worse than usual");
   });
   it("describes a long stop", () => {
-    expect(partEvidence("At B", 14, res, hist)).toBe("Stopped about 14 min longer than the timetable allows");
+    expect(partEvidence("At B", 14, res, hist)).toBe("Long stop");
   });
   it("stays quiet without enough history", () => {
     expect(partEvidence("A to B", 5, res, {})).toBeNull();
@@ -75,6 +75,6 @@ describe("partEvidence", () => {
 describe("partEvidence at an early arrival", () => {
   it("explains waiting for the departure time", () => {
     const res = [{ seq: 1, name: "A" }, { seq: 2, name: "B", arrDelay: -8 }] as any;
-    expect(partEvidence("At B", 14, res, {})).toBe("Arrived 8 min early and waited for its departure time, then left 6 min late");
+    expect(partEvidence("At B", 14, res, {})).toBe("Arrived early, then left 6 min late");
   });
 });

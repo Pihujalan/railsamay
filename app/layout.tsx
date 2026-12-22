@@ -66,8 +66,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </main>
         <footer className="mx-auto flex max-w-[1240px] flex-col justify-between gap-2 border-t border-slate-200 px-4 py-4 text-xs text-slate-600 sm:flex-row sm:px-6">
-          <span>RailSamay · Times in IST, 24-hour clock</span>
-          <span>Timetables and observed times from the RailRadar API (crowd-sourced GPS, not official Indian Railways data). Reasons come only from station staff. <Link href="/how-it-works" className="underline">How it works</Link></span>
+          <span>RailSamay · IST</span>
+          <span>Data: RailRadar (crowd-sourced) · <Link href="/how-it-works" className="underline">How it works</Link></span>
         </footer>
       </body>
     </html>

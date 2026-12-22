@@ -18,7 +18,7 @@ export default function PushToggle({ publicKey }: { publicKey: string }) {
     navigator.serviceWorker.getRegistration("/sw.js").then(async (reg) => setOn(Boolean(await reg?.pushManager.getSubscription()))).catch(() => {});
   }, [publicKey]);
 
-  if (!publicKey) return <p className="text-sm text-slate-500">Alerts appear in the bell at the top and in the list here.</p>;
+  if (!publicKey) return <p className="text-sm text-slate-500">Alerts show in the bell.</p>;
 
   async function enable() {
     setBusy(true);

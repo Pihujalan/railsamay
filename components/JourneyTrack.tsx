@@ -32,8 +32,8 @@ export default function JourneyTrack({ results, nowMin, destSeq, lastUpdate }: {
     : `Moving towards ${next!.name}`;
   const detail =
     (pos.state === "moving" || pos.state === "about_to_reach") && pos.minsToNext !== null
-      ? `Left ${at.name} · ${next!.name} expected ${fmt(next!.expArr)}${pos.minsToNext > 0 && now !== null ? `, in about ${pos.minsToNext} min` : ""}`
-      : pos.state === "at" && at.expDep !== null ? `Expected to leave at ${fmt(at.expDep)}` : "";
+      ? `${next!.name} at ${fmt(next!.expArr)}${pos.minsToNext > 0 && now !== null ? ` · in ${pos.minsToNext} min` : ""}`
+      : pos.state === "at" && at.expDep !== null ? `Leaves at ${fmt(at.expDep)}` : "";
 
   const stateOf = (i: number) => {
     if (pos.state === "arrived") return "done";
@@ -48,10 +48,7 @@ export default function JourneyTrack({ results, nowMin, destSeq, lastUpdate }: {
       <div className="jt-head">
         <b>{headline}</b>
         {detail && <span>{detail}</span>}
-        <small>
-          {lastUpdate ? `Last real update: ${lastUpdate}.` : "No real update yet."}
-          {pos.estimated ? " Between real updates the position is an estimate from expected times." : ""}
-        </small>
+        {lastUpdate && <small>Last update: {lastUpdate}</small>}
       </div>
       <div className="jt-scroll" ref={scroller}>
         <ol className="jt-line">
@@ -59,7 +56,7 @@ export default function JourneyTrack({ results, nowMin, destSeq, lastUpdate }: {
             const st = stateOf(i);
             const isFocus = pos.next !== null ? i === pos.next : i === pos.at;
             const t = i === 0 ? r.expDep : r.expArr;
-            const label = st === "done" ? (i === 0 ? "Departed" : i === results.length - 1 ? "Arrived" : "Passed")
+            const label = st === "done" ? (i === results.length - 1 ? "Arrived" : "")
               : st === "current" ? (pos.state === "arrived" ? "Arrived" : "Here now")
               : st === "next" ? (pos.state === "about_to_reach" ? "About to reach" : pos.state === "not_started" ? "Starts here" : "Next")
               : "";
@@ -72,7 +69,7 @@ export default function JourneyTrack({ results, nowMin, destSeq, lastUpdate }: {
                 )}
                 <span className="jt-dot" aria-hidden="true">{st === "current" && pos.next === null ? "🚆" : ""}</span>
                 <span className="jt-name">{r.name}</span>
-                <span className="jt-time">{i > 0 && i < results.length - 1 && (r.depStatus === "reported" || r.depStatus === "feed") ? `arr ${fmt(r.expArr)} · dep ${fmt(r.expDep)}` : fmt(t)}{r.seq === destSeq ? " · your stop" : ""}</span>
+                <span className="jt-time">{i > 0 && i < results.length - 1 && r.depStatus === "reported" ? `left ${fmt(r.expDep)}` : fmt(t)}{r.seq === destSeq ? " · your stop" : ""}</span>
                 {label && <span className="jt-label">{label}</span>}
               </li>
             );

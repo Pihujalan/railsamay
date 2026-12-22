@@ -29,12 +29,12 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   };
   const tourBanner = tour === "1" ? (
     <div className="tour" role="note">
-      <b>Tour, step 1 of 3: you are a passenger going to Kishangarh.</b> This is the real 12015 run of {r.replay_of}, replayed up to Gandhinagar Jaipur. Your journey is saved for alerts. Tap any delay to see where the minutes came from.
-      <form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><button className="btn-primary mt-2">Next: report a delay as the Jaipur station master</button></form>
+      <b>Step 1 of 3 · Passenger.</b> You&apos;re on a real past run, going to Kishangarh.
+      <form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><button className="btn-primary mt-2">Next: be the station master</button></form>
     </div>
   ) : tour === "3" ? (
     <div className="tour" role="note">
-      <b>Tour, step 3 of 3: back as the passenger.</b> The bell at the top has your alert, Kishangarh&apos;s expected time has moved, and the breakdown below shows the reason the station master gave.
+      <b>Step 3 of 3 · Passenger.</b> Check the bell, and the new time at Kishangarh.
       <div className="mt-2"><Link href="/trains" className="btn-ghost">Finish the tour</Link></div>
     </div>
   ) : null;

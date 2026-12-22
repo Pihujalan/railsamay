@@ -17,22 +17,22 @@ export function inShort(results: HaltResult[], seq: number, history: HaltStats, 
   };
   const phrase = (p: (typeof parts)[number]): string | null => {
     const at = p.label.match(/^At (.+)$/), span = p.label.match(/^(.+) to (.+)$/), left = p.label.match(/^Left (.+)$/);
-    if (p.kind === "reported") return `${p.minutes} min ${at ? `at ${at[1]}` : span ? `between ${span[1]} and ${span[2]}` : `leaving ${left?.[1]}`}, where staff reported ${p.reason.charAt(0).toLowerCase()}${p.reason.slice(1)}`;
+    if (p.kind === "reported") return `${at ? `at ${at[1]}` : span ? `between ${span[1]} and ${span[2]}` : `leaving ${left?.[1]}`}: ${p.reason.charAt(0).toLowerCase()}${p.reason.slice(1)} (staff report)`;
     if (at) {
       const r = results.find((x) => x.name === at[1]);
       const early = r?.arrDelay != null && r.arrDelay < 0 ? -r.arrDelay : 0;
       const extra = p.minutes - Math.min(early, p.minutes);
-      return extra >= 3 ? `${extra} min in a longer stop at ${at[1]}` : null;
+      return extra >= 3 ? `a long stop at ${at[1]}` : null;
     }
-    if (left) return `${p.minutes} min late leaving ${left[1]}`;
+    if (left) return `leaving ${left[1]} late`;
     if (span) {
       const u = usual(span[1], span[2]);
-      const note = p.kind === "expected" ? "expected from past runs" : u === null ? "from the live feed" : p.minutes - u > 3 ? `${p.minutes - u} more than usual` : "about usual there";
-      return `${p.minutes} min between ${span[1]} and ${span[2]} (${note})`;
+      const note = p.kind === "expected" ? "" : u !== null && p.minutes - u > 3 ? `, ${p.minutes - u} min more than usual` : u !== null ? ", as usual there" : "";
+      return `between ${span[1]} and ${span[2]}${note}`;
     }
     return null;
   };
-  const lost = parts.filter((p) => p.minutes >= 3).sort((a, b) => b.minutes - a.minutes).map(phrase).filter((x): x is string => Boolean(x)).slice(0, 2);
+  const lost = parts.filter((p) => p.minutes >= 3).sort((a, b) => b.minutes - a.minutes).map(phrase).filter((x): x is string => Boolean(x)).slice(0, 1);
   // Time made up after the worst point, not the sum of every early arrival (those are cancelled by waiting).
   let peak = 0, peakAt = "";
   for (let i = 0; i <= k; i++) {
@@ -41,9 +41,10 @@ export function inShort(results: HaltResult[], seq: number, history: HaltStats, 
   }
   const made = peak - delay;
   if (delay <= 0) {
-    return lost.length ? `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}: it lost ${lost.join(", and ")}, and made it all up after being ${peak} min late at ${peakAt}.` : `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}, with no real delay on the way.`;
+    const label = delay === 0 ? "On time" : `${-delay} min early`;
+    return peak >= 3 ? `${label}. It made up the ${peak} min it lost.` : `${label}.`;
   }
-  const head = `${delay} min late at ${h.name}.`;
+  const head = `${delay} min late.`;
   if (!lost.length) return head;
-  return `${head} It lost ${lost.join(", and ")}${made >= 3 ? `, then made up ${made} min after being ${peak} min late at ${peakAt}` : ""}.`;
+  return `${head} Mostly ${lost[0]}.`;
 }

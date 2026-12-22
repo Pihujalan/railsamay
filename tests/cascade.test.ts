@@ -178,8 +178,7 @@ describe("inShort", () => {
   it("names the reported cause and the total", () => {
     const res = computeRun(halts, [delhi, alwar]);
     const s = inShort(res, by("JP"), {})!;
-    expect(s.startsWith("29 min late at Jaipur.")).toBe(true);
-    expect(s).toContain("staff reported fog");
-    expect(s).toContain("staff reported signal failure");
+    expect(s.startsWith("29 min late.")).toBe(true);
+    expect(s).toMatch(/\(staff report\)/);
   });
 });

@@ -112,11 +112,7 @@ export default function RunView(p: Props) {
     <div className="space-y-4">
       <Link href="/trains" className="text-sm font-bold text-indigo-700 underline">← All trains</Link>
       {p.run.kind === "replay" && (
-        <div className="rounded-lg bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200" role="note">
-          {p.run.replaySynthetic
-            ? <><b>Replay of a synthetic run</b> for {p.run.replayOf}: there was too little real data for that day, so these times are generated to look like a typical run, and labelled as such.{p.run.simulated ? " Delays added by staff are shown on top." : ""}</>
-            : p.run.simulated ? <><b>Simulation on a real run</b> of {p.run.replayOf}: real recorded times up to where the replay starts, plus delays added by staff.</> : <><b>Replay of the real run</b> on {p.run.replayOf}: real recorded times up to where the replay starts.</>}{p.sharedReplay ? " Shared by the three one-click accounts, so the passenger can watch it while staff add delays." : " Only you can see it."} Add a delay from the Station desk.
-        </div>
+        <p className="subline" role="note">{p.run.replaySynthetic ? "Synthetic run" : "Replay of the real run"} on {p.run.replayOf ? dayMonth(p.run.replayOf) : ""}{p.run.simulated ? ", with delays added by staff" : ""}.</p>
       )}
       {p.run.exception && <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200" role="alert">Live feed reports: {p.run.exception}. Expected times may not apply.</div>}
 
@@ -130,24 +126,9 @@ export default function RunView(p: Props) {
             </div>
             {pill}
           </div>
-          <div className="progress">
-            <span className="live-marker" aria-hidden="true">➜</span>
-            <div>
-              {p.lastReport && lastName ? (
-                <>
-                  <b>Last update: {p.lastReport.kind === "dep" ? "left" : "reached"} {lastName}{p.lastReport.at != null ? ` at ${fmt(p.lastReport.at)}` : ""}</b>
-                  <small>{p.lastReport.source === "station_master" ? "Reported by station staff" : "From the live feed"}{p.lastReport.enteredAt ? `, entered ${clock(p.lastReport.enteredAt)} IST` : ""} · {realHalts.length} of {p.results.length} stops have real times</small>
-                </>
-              ) : (
-                <>
-                  <b>No real update yet</b>
-                  <small>{d.arrStatus === "history" ? `Estimates use the median of ${p.historyRuns} past runs${p.syntheticRuns ? ` (${p.syntheticRuns} labelled synthetic, because real data is thin)` : ""}.` : "Times follow the timetable until the first report."}</small>
-                </>
-              )}
-              {stale && <small className="font-bold text-amber-800">No fresh data for 45+ min, so treat these as estimates.</small>}
-              {p.liveTracked === false && p.run.kind !== "replay" && <small>Live tracking covers {(p.liveList ?? []).join(" and ")} only, to stay inside the free data plan. Station staff reports still update this train.</small>}
-            </div>
-          </div>
+          {(stale || (p.liveTracked === false && p.run.kind !== "replay")) && (
+            <p className="subline px-5 pt-2">{stale ? "No fresh data for 45 min, so these are estimates." : `Live times for ${(p.liveList ?? []).join(" and ")} only.`}</p>
+          )}
           <JourneyTrack
             results={p.results}
             nowMin={p.nowMin}
@@ -173,17 +154,14 @@ export default function RunView(p: Props) {
                   <tr key={r.seq} className={`${r.seq === dest ? "chosen" : ""} ${r.seq === w.seq ? "why-on" : ""}`}>
                     <td className={`rail-cell ${done ? "done" : ""} ${lastReal?.seq === r.seq ? "current" : ""}`}>
                       <div className="station-n">{r.name}</div>
-                      <div className="station-code">{r.code}{origin ? " · Origin" : term ? " · Terminus" : r.seq === dest ? " · Your stop" : ""}{r.platform ? ` · PF ${r.platform}` : ""}</div>
+                      <div className="station-code">{r.code}{r.platform ? ` · PF ${r.platform}` : ""}{r.seq === dest ? " · your stop" : ""}</div>
                     </td>
                     <td>
                       <div className="time">{fmt(origin ? r.schedDep : r.schedArr)}</div>
-                      {!origin && !term && <div className="time-sub hide-sm">dep {fmt(r.schedDep)}</div>}
                     </td>
                     <td>
                       <div className={`time ${isReal(st) ? "" : "pred"}`}>{fmt(origin ? r.expDep : r.expArr)}</div>
-                      <div className="time-sub">{st ? sourceText[st] : ""}</div>
-                      {!origin && !term && isReal(r.depStatus) && <div className="time-sub"><b>dep {fmt(r.expDep)}</b> · {sourceText[r.depStatus!]}</div>}
-                      {pred && <div className="time-sub hide-sm">predicted {clock(pred.predicted!)}</div>}
+                      {!origin && !term && r.depStatus === "reported" && <div className="time-sub"><b>left {fmt(r.expDep)}</b></div>}
                     </td>
                     <td>
                       <button className={delayClass(delay)} onClick={() => openWhy(r.seq)} aria-label={`Why ${signed(delay)} at ${r.name}`} aria-controls="why-panel">{signed(delay)}</button>
@@ -194,8 +172,8 @@ export default function RunView(p: Props) {
             </tbody>
           </table>
           <div className="tablefoot">
-            <span>Tap any delay to see what caused it.</span>
-            <Link href={`/insights/${p.train.number}`} className="font-bold text-indigo-700 underline">Where this train usually loses time</Link>
+            <span>Tap a delay to see why.</span>
+            <Link href={`/insights/${p.train.number}`} className="font-bold text-indigo-700 underline">Usual delays</Link>
           </div>
         </section>
 
@@ -216,11 +194,9 @@ export default function RunView(p: Props) {
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className={`late-big ${(destDelay ?? 0) <= 0 ? "good" : ""}`}>{destDelay === null ? "No estimate" : destDelay > 0 ? `${destDelay} min late` : destDelay < 0 ? `${-destDelay} min early` : "On time"}</span>
-                {d.range && <span className="subline">Usually {fmt(d.range.low)} to {fmt(d.range.high)}</span>}
+                {d.range && !destReal && <span className="subline">usually {fmt(d.range.low)}–{fmt(d.range.high)}</span>}
               </div>
-              <p className="subline mt-2">
-                Source: {destStatus === "reported" ? `station staff at ${d.name}` : destStatus === "feed" ? `live feed at ${d.name}` : destStatus === "history" ? `median of ${d.range?.samples ?? p.historyRuns} past runs${p.syntheticRuns ? `, ${p.syntheticRuns} of them labelled synthetic` : ""}` : p.lastReport && lastName ? `estimate from the last real update at ${lastName}` : "timetable"}
-              </p>
+              <p className="subline mt-2">{destReal ? (destStatus === "reported" ? "Reported by staff" : "Live feed") : "Estimate"}</p>
               <button
                 className={`${saved ? "btn-ghost" : "btn-primary"} mt-3 w-full`}
                 disabled={saved || pending}
@@ -236,8 +212,7 @@ export default function RunView(p: Props) {
           <section className="panel why-panel" data-weather-points={Object.keys(p.weather ?? {}).length} id="why-panel" ref={whyRef} aria-live="polite" aria-label="Why is it late">
             <div className="why">
               <h3>{(whyDelay ?? 0) > 0 ? `Why is it late at ${w.name}?` : `Why this time at ${w.name}?`}</h3>
-              <p className="lead">How the {isReal(whyWhich === "arr" ? w.arrStatus : w.depStatus) ? "real" : "expected"} {whyWhich === "arr" ? "arrival" : "departure"} delay adds up.</p>
-              {(() => { const t = inShort(p.results, w.seq, p.history, p.originReason); return t && parts.length > 0 ? <p className="in-short"><b>In short:</b> {t}</p> : null; })()}
+              {(() => { const t = inShort(p.results, w.seq, p.history, p.originReason); return t && parts.length > 0 ? <p className="in-short">{t}</p> : null; })()}
               {parts.length === 0 && <p className="subline">No delay here.</p>}
               {(() => {
                 // Long journeys: show the big moves in order, fold the small ones so the reason is easy to find.
@@ -247,7 +222,7 @@ export default function RunView(p: Props) {
                     <div className="cause-name">{x.label}</div>
                     <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
                     <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
-                    <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "feed" ? `Live feed${((e) => (e ? ` · ${e}` : ""))(partEvidence(x.label, x.minutes, p.results, p.history))}` : x.reason}{x.kind === "reported" ? " · reported by station staff" : ""}</div>
+                    <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "feed" ? partEvidence(x.label, x.minutes, p.results, p.history) ?? "Live feed" : x.kind === "expected" ? "Estimate" : x.reason}{x.kind === "reported" ? " · staff report" : ""}</div>
                   </div>
                 );
                 const small = parts.filter((x) => !big(x));
@@ -264,22 +239,17 @@ export default function RunView(p: Props) {
                   </>
                 );
               })()}
-              {!hasStaffReason && (whyDelay ?? 0) > 0 && (
-                <p className="subline mt-2" style={{ color: "var(--amber)" }}>
-                  <b>No reason reported yet.</b> Only station staff can confirm a cause{whyHistory ? `, and this train has no real update yet, so this is its usual delay from ${p.historyRuns} past runs` : ""}.
-                </p>
-              )}
               {(factors.length > 0 || wxChecked > 0) && (
-                <div className="factors" aria-label="Likely factors, not confirmed">
-                  <h4>Likely factors <span>not confirmed</span></h4>
+                <details className="factors" aria-label="Likely factors, not confirmed">
+                  <summary><h4 className="inline">Likely factors <span>not confirmed</span></h4></summary>
                   <ul>
                     {factors.map((f, i) => <li key={i}>{f.text} <small>{f.source}</small></li>)}
                     {wxChecked > 0 && !factors.some((f) => f.source.startsWith("Open-Meteo")) && (
                       <li>Weather checked at {wxChecked} stations around the expected times: no fog, rain or storm, so weather is unlikely to be a cause. <small>Open-Meteo weather data</small></li>
                     )}
                   </ul>
-                  <p className="subline">From past runs, the timetable and weather data. Not a reported cause, and not added to the total.</p>
-                </div>
+                  <p className="subline">From past runs, the timetable and weather. Not a confirmed cause.</p>
+                </details>
               )}
               <div className="total"><span>Net delay</span><strong style={(whyDelay ?? 0) <= 0 ? { color: "var(--green)" } : undefined}>{signed(whyDelay)}</strong></div>
               <details className="mt-2 text-sm">

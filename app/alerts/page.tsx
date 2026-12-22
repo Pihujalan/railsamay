@@ -23,7 +23,7 @@ export default async function MyJourneys() {
   const t = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
   return (
     <div className="space-y-5">
-      <div className="intro"><h1>My journeys</h1><p>Trains you are watching, and every alert we have sent you.</p></div>
+      <div className="intro"><h1>My journeys</h1></div>
       <div className="workspace">
         <div className="space-y-4">
           <section className="panel workpanel" aria-labelledby="w-h">
@@ -50,7 +50,7 @@ export default async function MyJourneys() {
           <section className="panel workpanel space-y-2" aria-labelledby="p-h">
             <h3 id="p-h">Phone alerts</h3>
             <PushToggle publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
-            <p className="subline">On iPhone, add RailSamay to your Home Screen first (Share, then Add to Home Screen), then turn alerts on. Every alert also appears here.</p>
+            <p className="subline">iPhone: add to Home Screen first.</p>
           </section>
         </div>
         <section className="panel workpanel" aria-labelledby="a-h">
@@ -58,7 +58,7 @@ export default async function MyJourneys() {
             <h3 id="a-h" className="!mb-0">Alerts</h3>
             {(notes ?? []).some((n) => !n.read_at) && <form action={markRead}><button className="btn-ghost">Mark all read</button></form>}
           </div>
-          {(notes ?? []).length === 0 && <p className="subline">No alerts yet. You get one when your stop&apos;s expected time moves by 5 min or more, a reason is reported, or the train is 2 stops away.</p>}
+          {(notes ?? []).length === 0 && <p className="subline">No alerts yet.</p>}
           {(notes ?? []).map((n) => (
             <div key={n.id} className={`border-b border-slate-200 py-3 last:border-0 ${n.read_at ? "" : "-mx-2 rounded-md bg-indigo-50 px-2"}`}>
               <div className="flex items-baseline justify-between gap-3"><b className="min-w-0">{n.title}</b><span className="subline shrink-0 whitespace-nowrap">{t(n.created_at)}</span></div>

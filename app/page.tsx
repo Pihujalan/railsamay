@@ -7,7 +7,7 @@ import { fmt } from "@/lib/cascade";
 import { trainPosition } from "@/lib/position";
 import { startTour } from "@/app/actions";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
-import { delayText, sourceText, summarize } from "@/lib/summary";
+import { delayText, summarize } from "@/lib/summary";
 import { adminClient } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -48,15 +48,13 @@ function Featured({ f }: { f: NonNullable<Awaited<ReturnType<typeof rightNow>>["
   return (
     <section className="panel workpanel feature-live" aria-labelledby="feat-h">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="feat-h" className="text-lg font-extrabold"><span className="live-dot" aria-hidden />{f.realStops > 0 && f.date === todayIST() ? "Live today" : "Latest real run"}: {f.train} {f.name}</h2>
+        <h2 id="feat-h" className="text-lg font-extrabold"><span className="live-dot" aria-hidden />{f.date === todayIST() ? "Live" : "Yesterday"} · {f.train} {f.name}</h2>
         <span className={`status ${(f.delay ?? 0) > 5 ? "" : "ok"}`}>{delayText(f.delay) || "On time"}</span>
       </div>
-      <p className="subline">Real times from the live feed at {f.realStops} of {f.results.length} stops{lastSeq ? `, last at ${lastSeq.name}` : ""}. Everything after that is estimated from 28 days of real runs.</p>
       <JourneyTrack results={f.results} nowMin={f.date === todayIST() ? f.now : null} destSeq={f.results.at(-1)!.seq} lastUpdate={lastUpdate} />
-      {sentence && <p className="in-short"><b>Why:</b> {sentence}</p>}
+      {sentence && <p className="in-short">{sentence}</p>}
       <div className="flex flex-wrap gap-3">
-        <Link href={`/login?next=/run/${f.id}?why=${ref.seq}`} className="btn-primary">See every minute of this delay</Link>
-        <form action={startTour}><button className="btn-ghost">Or take the 2-minute tour</button></form>
+        <Link href={`/login?next=/run/${f.id}?why=${ref.seq}`} className="btn-primary">See why</Link>
       </div>
     </section>
   );
@@ -70,12 +68,11 @@ export default async function Home() {
     <div className="space-y-8 py-4">
       <section className="panel grid gap-6 p-6 md:grid-cols-[1.2fr_1fr] md:p-8">
         <div className="space-y-4">
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-indigo-700 md:text-5xl">Know when your train arrives, and why it is late.</h1>
-          <p className="text-lg text-slate-600">RailSamay turns real running times into an expected arrival at your stop. Tap any delay to see where every minute came from, and station staff can add the reason in one tap.</p>
+          <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-indigo-700 md:text-5xl">Where is my train, and why is it late?</h1>
+          <p className="text-lg text-slate-600">Live trains through Jaipur, on real data.</p>
           <div className="flex flex-wrap gap-3">
             <form action={startTour}><button className="btn-primary">Take the 2-minute tour</button></form>
-            <Link href="/signup" className="btn-ghost">Create account</Link>
-            <Link href="/login" className="btn-ghost">Sign in with email</Link>
+            <Link href="/login" className="btn-ghost">Sign in</Link>
           </div>
         </div>
         <div className="hidden md:block"><QuickSignIn /></div>
@@ -84,23 +81,17 @@ export default async function Home() {
       {featured && <Featured f={featured} />}
       <div className="md:hidden"><QuickSignIn /></div>
 
-      <section className="grid gap-3 md:grid-cols-3" aria-label="What it does">
-        <div className="panel p-4"><b>Passengers</b><p className="subline mt-1">Expected arrival at your stop, the usual range, a breakdown of every minute, and an alert when it moves.</p></div>
-        <div className="panel p-4"><b>Station staff</b><p className="subline mt-1">Confirm a time in one tap, give a reason only when the station lost more than 5 minutes, and see the effect on every later station first.</p></div>
-        <div className="panel p-4"><b>Real data</b><p className="subline mt-1">6 trains through Jaipur, 28 days of real runs, live times every hour, and every time labelled with its source.</p></div>
-      </section>
 
       {board.length > 0 && (
         <section className="panel workpanel" aria-labelledby="now-h">
           <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-            <h2 id="now-h" className="text-lg font-extrabold">Right now</h2>
-            <span className="subline">Today&apos;s runs · live where the feed has reported, otherwise estimated from past runs</span>
+            <h2 id="now-h" className="text-lg font-extrabold">Today</h2>
           </div>
           {board.map((r) => (
             <Link key={r.id} href={`/login?next=/run/${r.id}`} className="row-item hover:bg-slate-50">
               <div>
                 <b>{r.train} · {r.name}</b>
-                <div className="subline"><b className="text-slate-800">{r.where}</b>{sourceText(r)} · {r.from} to {r.to}</div>
+                <div className="subline">{r.where}{r.live || r.realStops > 0 ? " · live" : ""}</div>
               </div>
               <span className={`status ${r.state === "cancelled" ? "bad" : (r.delay ?? 0) > 5 ? "" : "ok"}`}>{r.state === "cancelled" ? "Cancelled" : delayText(r.delay) || "On time"}</span>
             </Link>

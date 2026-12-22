@@ -55,10 +55,10 @@ export function partEvidence(label: string, minutes: number, results: HaltResult
     const early = h?.arrDelay != null && h.arrDelay < 0 ? -h.arrDelay : 0;
     if (early > 0 && minutes > 0) {
       const extra = minutes - Math.min(early, minutes);
-      return `Arrived ${early} min early and waited for its departure time${extra >= 2 ? `, then left ${extra} min late` : ""}`;
+      return extra >= 2 ? `Arrived early, then left ${extra} min late` : "Arrived early and waited";
     }
-    if (minutes >= 2) return `Stopped about ${minutes} min longer than the timetable allows`;
-    if (minutes <= -2) return `Left ${-minutes} min sooner than the timetable, making up time`;
+    if (minutes >= 2) return "Long stop";
+    if (minutes <= -2) return "Short stop";
     return null;
   }
   const span = label.match(/^(.+) to (.+)$/);
@@ -70,9 +70,7 @@ export function partEvidence(label: string, minutes: number, results: HaltResult
   const hb = history[results[ib].seq];
   if (!ha || !hb || ha.samples < 10 || hb.samples < 10) return null;
   const usual = hb.median - ha.median;
-  const usualText = usual >= 1 ? `usually loses about ${usual} min here` : usual <= -1 ? `usually makes up about ${-usual} min here` : "usually keeps time here";
   const diff = minutes - usual;
-  if (Math.abs(diff) <= 3) return `Normal for this stretch: it ${usualText}`;
-  if (diff > 3) return `${diff} min worse than usual: it ${usualText}`;
-  return `${-diff} min better than usual: it ${usualText}`;
+  if (Math.abs(diff) <= 3) return "Usual here";
+  return diff > 3 ? `${diff} min worse than usual` : `${-diff} min better than usual`;
 }

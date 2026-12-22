@@ -41,7 +41,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
   const name = options.find(([c]) => c === station)?.[1];
   return (
     <div className="space-y-5">
-      <div className="intro"><h1>Station board</h1><p>Every train calling at one station today, with real times where the live feed or staff have them.</p></div>
+      <div className="intro"><h1>Station board</h1><p>Trains at one station today.</p></div>
       <section className="panel workpanel">
         <form className="mb-4 flex flex-wrap items-end gap-3">
           <label className="flex min-w-[220px] flex-1 flex-col gap-1">
@@ -65,7 +65,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
                       <tr key={x.id} className={x.gone ? "opacity-80" : ""}>
                         <td><Link href={`/run/${x.id}?stop=${x.seq}&why=${x.seq}`} className="font-bold text-indigo-700 underline">{x.train}</Link><div className="subline">{x.name}{x.platform ? ` · PF ${x.platform}` : ""}</div></td>
                         <td className="tabular-nums">{fmt(x.sched)}</td>
-                        <td className="tabular-nums"><b>{fmt(x.exp)}</b><div className="subline">{x.st === "reported" ? "Staff report" : x.st === "feed" ? "Live feed" : x.st === "history" ? "Usual" : "Estimate"}</div></td>
+                        <td className="tabular-nums"><b>{fmt(x.exp)}</b>{(x.st === "reported" || x.st === "feed") && <div className="subline">live</div>}</td>
                         <td>{x.status === "cancelled" ? <span className="status bad">Cancelled</span> : <span className={`status ${(x.delay ?? 0) <= 5 ? "ok" : ""}`}>{(x.delay ?? 0) <= 0 ? (x.delay ?? 0) < 0 ? `${-(x.delay ?? 0)} min early` : "On time" : `${x.delay} min late`}</span>}<div className="subline mt-1">{x.state}</div></td>
                       </tr>
                     ))}
@@ -73,7 +73,6 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
                 </table>
               </div>
             ))}
-            <p className="subline">Tap a train number to see why it is late at this station.</p>
           </>
         )}
       </section>

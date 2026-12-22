@@ -261,3 +261,8 @@ button { cursor: pointer; }
 .feature-live .live-dot { display: inline-block; vertical-align: middle; position: relative; top: -2px; width: 8px; height: 8px; border-radius: 999px; background: #1f9d6b; margin-right: 6px; box-shadow: 0 0 0 0 rgba(31,157,107,.6); animation: livepulse 1.8s infinite; }
 @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(31,157,107,.55); } 70% { box-shadow: 0 0 0 8px rgba(31,157,107,0); } 100% { box-shadow: 0 0 0 0 rgba(31,157,107,0); } }
 @media (prefers-reduced-motion: reduce) { .feature-live .live-dot { animation: none; } }
+details.factors > summary { cursor: pointer; list-style: none; }
+details.factors > summary::-webkit-details-marker { display: none; }
+details.factors > summary h4 { margin: 0; }
+details.factors > summary h4::after { content: " ›"; }
+details.factors[open] > summary h4 { margin-bottom: 6px; }
