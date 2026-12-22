@@ -9,7 +9,7 @@ const toKey = (b64: string) => {
 
 export default function PushToggle({ publicKey }: { publicKey: string }) {
   const [state, setState] = useState<string | null>(null);
-  if (!publicKey) return <p className="text-sm text-slate-500">Phone push is not set up on this site yet; alerts still appear in the bell.</p>;
+  if (!publicKey) return <p className="text-sm text-slate-500">Alerts appear in the bell at the top and in the list here.</p>;
   async function enable() {
     try {
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState("This browser does not support push alerts.");

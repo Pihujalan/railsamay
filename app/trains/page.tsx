@@ -4,6 +4,7 @@ import ReplayForm from "@/components/ReplayForm";
 import { resetReplays } from "../actions";
 import { fmt } from "@/lib/cascade";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
+import { delayText, summarize } from "@/lib/summary";
 import { currentUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,8 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
       const now = nowMinutes(r.run_date);
       const ended = last?.expArr != null && now > last.expArr + 60;
       const started = b ? now >= (b.halts[0]?.schedDep ?? 0) - 30 : false;
-      return { r, b, ended, started };
+      const sum = b ? summarize(b.results, now, r.status) : null;
+      return { r, b, ended, started, sum };
     }),
   );
   const staff = profile && ["station_master", "supervisor", "admin"].includes(profile.role);
@@ -46,6 +48,11 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
     runs: cards.filter((c) => c.r.train === t.number).map((c) => ({ id: c.r.id as string, date: c.r.run_date as string })),
   }));
   const status = (c: (typeof cards)[number]) => {
+    if (c.sum) {
+      const d = c.sum.delay;
+      const cls = c.sum.state === "cancelled" ? "bad" : d === null || d <= 5 ? "ok" : "";
+      return <span className={`status ${cls}`}>{c.sum.state === "cancelled" ? "Cancelled" : delayText(d) || "On time"}</span>;
+    }
     const real = c.b?.results.filter((x) => x.arrStatus === "reported" || x.arrStatus === "feed" || x.depStatus === "reported" || x.depStatus === "feed").at(-1);
     const delay = real ? (real.depDelay ?? real.arrDelay ?? 0) : null;
     if (c.r.status === "cancelled") return <span className="status bad">Cancelled</span>;
@@ -70,7 +77,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         {cards.length === 0 && <p className="subline py-4">No run matches. Try another search, or replay a real past run below.</p>}
         {cards.map((c) => (
           <Link key={c.r.id} href={`/run/${c.r.id}`} className="row-item hover:bg-slate-50">
-            <div><b>{c.r.train} · {c.r.trains?.name}</b><div className="subline">Leaves {c.b?.results[0]?.name} {fmt(c.b?.halts[0]?.schedDep ?? null)} on {c.r.run_date} · {c.b?.halts.length} stops</div></div>
+            <div><b>{c.r.train} · {c.r.trains?.name}</b><div className="subline">{c.sum ? <><b className="text-slate-800">{c.sum.where}</b>{c.sum.state !== "arrived" && c.sum.state !== "not_started" ? (c.sum.live ? " · live" : " · estimate") : ""} · </> : null}{c.r.run_date === todayIST() ? "today" : "yesterday"} · {c.b?.results[0]?.name} to {c.b?.results.at(-1)?.name}</div></div>
             {status(c)}
           </Link>
         ))}

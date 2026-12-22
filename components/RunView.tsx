@@ -1,6 +1,7 @@
 "use client";
 import { likelyFactors, type Weather } from "@/lib/factors";
 import JourneyTrack from "./JourneyTrack";
+import { delayText, summarize } from "@/lib/summary";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -93,8 +94,11 @@ export default function RunView(p: Props) {
     : p.run.kind === "replay" ? <span className="status plain">{p.run.simulated ? "Simulation" : "Replay"}</span>
     : p.run.status === "completed" ? <span className="status plain">Arrived</span>
     : !lastReal && p.nowMin !== null && p.nowMin < (first.schedDep ?? 0) ? <span className="status plain">Not started</span>
-    : finalDelay !== null && finalDelay > 5 ? <span className="status">Running late</span>
-    : <span className="status ok">On schedule</span>;
+    : (() => {
+        const sum = summarize(p.results, p.nowMin, p.run.status);
+        const late = (sum.delay ?? 0) > 5;
+        return <span className={`status ${late ? "" : "ok"}`}>{delayText(sum.delay) || "On time"}{sum.live ? "" : " (est.)"}</span>;
+      })();
 
   function openWhy(seq: number) {
     setWhySeq(seq);
@@ -239,8 +243,8 @@ export default function RunView(p: Props) {
                 </div>
               ))}
               {!hasStaffReason && (whyDelay ?? 0) > 0 && (
-                <p className="subline mt-2" style={{ color: "var(--amber-800, #92400e)" }}>
-                  <b>No reason reported yet.</b> {whyHistory ? `This train has no real update yet, so this is its usual delay here from ${p.historyRuns} past runs. ` : ""}Reasons come only from station staff, who add one with a single tap when their station loses more than 5 minutes. RailSamay never guesses a cause.
+                <p className="subline mt-2" style={{ color: "var(--amber)" }}>
+                  <b>No reason reported yet.</b> Only station staff can confirm a cause{whyHistory ? `, and this train has no real update yet, so this is its usual delay from ${p.historyRuns} past runs` : ""}.
                 </p>
               )}
               {factors.length > 0 && (
@@ -249,16 +253,19 @@ export default function RunView(p: Props) {
                   <ul>
                     {factors.map((f, i) => <li key={i}>{f.text} <small>{f.source}</small></li>)}
                   </ul>
-                  <p className="subline">These come from past runs, the timetable and weather data. They are not added to the delay above and are not a reported cause.</p>
+                  <p className="subline">From past runs, the timetable and weather data. Not a reported cause, and not added to the total.</p>
                 </div>
               )}
               <div className="total"><span>Net delay</span><strong style={(whyDelay ?? 0) <= 0 ? { color: "var(--green)" } : undefined}>{signed(whyDelay)}</strong></div>
+              <details className="mt-2 text-sm">
+                <summary className="cursor-pointer font-bold text-indigo-700">How this is worked out</summary>
               <p className="subline">Every part comes from a real report or a real running time, and the parts add up to the total. A reason appears only when station staff gave one.</p>
               {bt.railsamay && bt.carry_forward && (
                 <p className="subline mt-2">
                   Accuracy check: built from {bt.railsamay.trainRuns ?? "?"} earlier real runs, tested on {bt.railsamay.runs} later ones. Average error at the destination {bt.railsamay.mae} min ({bt.railsamay.within10 ?? "?"}% within 10 min), against {bt.carry_forward.mae} min for carrying the current delay forward.
                 </p>
               )}
+              </details>
             </div>
           </section>
         </aside>

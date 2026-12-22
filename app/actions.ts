@@ -22,7 +22,7 @@ export type QuickRole = keyof typeof QUICK;
 export async function quickRoles(): Promise<QuickRole[]> {
   return (Object.keys(QUICK) as QuickRole[]).filter((r) => process.env[`DEMO_${QUICK[r]}_EMAIL`] && process.env[`DEMO_${QUICK[r]}_PASSWORD`]);
 }
-export async function quickSignIn(role: QuickRole) {
+export async function quickSignIn(role: QuickRole, next?: string) {
   if (!(role in QUICK)) return;
   const email = process.env[`DEMO_${QUICK[role]}_EMAIL`], password = process.env[`DEMO_${QUICK[role]}_PASSWORD`];
   if (!email || !password) return;
@@ -30,7 +30,7 @@ export async function quickSignIn(role: QuickRole) {
   await sb.auth.signOut();
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) redirect(`/login?quick=failed`);
-  redirect(role === "passenger" ? "/trains" : "/station");
+  redirect(next && next.startsWith("/run/") ? safeNext(next) : role === "passenger" ? "/trains" : "/station");
 }
 
 export async function signUp(_: unknown, form: FormData) {
