@@ -41,9 +41,9 @@ export function inShort(results: HaltResult[], seq: number, history: HaltStats, 
   }
   const made = peak - delay;
   if (delay <= 0) {
-    return lost.length ? `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}: it lost ${lost.join(" and ")}, and made it all up after being ${peak} min late at ${peakAt}.` : `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}, with no real delay on the way.`;
+    return lost.length ? `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}: it lost ${lost.join(", and ")}, and made it all up after being ${peak} min late at ${peakAt}.` : `${delay === 0 ? "On time" : `${-delay} min early`} at ${h.name}, with no real delay on the way.`;
   }
   const head = `${delay} min late at ${h.name}.`;
   if (!lost.length) return head;
-  return `${head} It lost ${lost.join(" and ")}${made >= 3 ? `, then made up ${made} min after being ${peak} min late at ${peakAt}` : ""}.`;
+  return `${head} It lost ${lost.join(", and ")}${made >= 3 ? `, then made up ${made} min after being ${peak} min late at ${peakAt}` : ""}.`;
 }
