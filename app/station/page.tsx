@@ -22,8 +22,12 @@ export default async function Station({ searchParams }: { searchParams: Promise<
 
   await sb.rpc("ensure_runs");
   const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, owner, created_at, trains(name)");
+  // Keep the desk short (and fast): every live run, but only the 3 newest replays plus the one the tour opened.
+  const replays = (runs ?? []).filter((r) => r.kind === "replay").sort((a: any, b: any) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
+  const keep = new Set([...replays.slice(0, 3).map((r) => r.id), ...(tourRun ? [tourRun] : [])]);
+  const shown = (runs ?? []).filter((r) => r.kind !== "replay" || keep.has(r.id));
   const rows = [];
-  for (const r of runs ?? []) {
+  for (const r of shown) {
     const b = await loadRun(sb, r.id);
     const h = b?.results.find((x) => x.code === station);
     if (!b || !h) continue;
@@ -34,7 +38,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
     if (!replay && (now! < due - 480 || now! > (h.expDep ?? due) + 180)) continue;
     rows.push({
       runId: r.id,
-      label: `${r.train} ${(r as any).trains?.name}${replay ? ` · replay of real run ${r.replay_of} · ${r.owner === user?.id ? "yours" : "shared"}, started ${new Date((r as any).created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}, ${b.reports.filter((x) => x.source === "station_master").length} staff reports` : ` · ${r.run_date}`}`,
+      label: `${r.train} ${(r as any).trains?.name}${replay ? ` · replay of real run ${r.replay_of} · ${r.owner === user?.id ? "yours" : "shared"}, started ${new Date((r as any).created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}, ${((n) => `${n} staff report${n === 1 ? "" : "s"}`)(b.reports.filter((x) => x.source === "station_master").length)}` : ` · ${r.run_date}`}`,
       replay,
       seq: h.seq,
       name: h.name,

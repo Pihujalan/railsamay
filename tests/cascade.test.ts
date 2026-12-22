@@ -153,3 +153,22 @@ describe("synthetic runs", () => {
     expect(Object.keys(a.byseq).length).toBe(halts.length);
   });
 });
+
+describe("a reported departure after an estimated arrival", () => {
+  const live: Report[] = [
+    { seq: by("GADJ"), kind: "arr", at: toMinutes("10:32"), source: "live_feed", enteredAt: "2026-12-22T05:00:00Z" },
+    { seq: by("JP"), kind: "dep", at: toMinutes("11:15"), source: "station_master", reason: "Platform not free", enteredAt: "2026-12-22T05:50:00Z" },
+  ];
+  const res = computeRun(halts, live);
+
+  it("puts the reported reason on the halt, not on the stretch before it", () => {
+    const parts = breakdown(res, by("KSG"), "arr");
+    const atJaipur = parts.find((p) => p.label === "At Jaipur");
+    expect(atJaipur?.reason).toBe("Platform not free");
+    expect(atJaipur!.minutes).toBe(16);
+    const before = parts.find((p) => p.label === "Gandhinagar Jaipur to Jaipur");
+    expect(before?.kind).toBe("expected");
+    const ksg = res.find((r) => r.code === "KSG")!;
+    expect(parts.reduce((s, p) => s + p.minutes, 0)).toBe(ksg.arrDelay);
+  });
+});

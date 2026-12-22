@@ -196,7 +196,18 @@ export function breakdown(results: HaltResult[], seq: number, which: "arr" | "de
   for (let i = 1; i < points.length; i++) {
     const p = points[i];
     if (i <= lastReported) {
-      if (!p.report) continue; // folded into the next real report
+      if (!p.report) {
+        // An estimated arrival right before a real departure at the same station:
+        // keep the run there as an estimate so the dwell carries the reported reason.
+        const next = points[i + 1];
+        if (next?.report && next.name === p.name && p.at === "arr") {
+          const a = points[anchor];
+          const d = p.delay - a.delay;
+          parts.push({ label: `${a.name} to ${p.name}`, minutes: d, kind: "expected", reason: d < 0 ? "Expected recovery (real running times)" : "Expected time lost (real running times)" });
+          anchor = i;
+        }
+        continue; // otherwise folded into the next real report
+      }
       const a = points[anchor];
       const d = p.delay - a.delay;
       const label = a.name === p.name ? `At ${p.name}` : `${a.name} to ${p.name}`;

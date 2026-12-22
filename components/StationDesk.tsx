@@ -120,7 +120,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 p-3">
             <div>
-              <div className="text-sm text-slate-600">{kind === "arr" ? "Arrival" : "Departure"} time, filled in from the {kind === "arr" ? row.srcArr : row.srcDep}</div>
+              <div className="text-sm text-slate-600">{kind === "arr" ? "Arrival" : "Departure"} time, {pre(row, kind).time === time && pre(row, kind).date === date ? `filled in from the ${kind === "arr" ? row.srcArr : row.srcDep}` : "changed by you"}</div>
               <div className="clock text-indigo-700">{time || "--:--"}</div>
             </div>
             <button type="button" className="btn-ghost" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Change time"}</button>
