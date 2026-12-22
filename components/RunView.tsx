@@ -22,6 +22,7 @@ type Props = {
   historyRuns: number;
   savedSeqs: number[];
   initialStop?: number;
+  initialWhy?: number; // open the 'why late' breakdown at this halt (deep link from an alert)
   lastReport: { source: string; enteredAt: string | null; seq: number } | null;
   nowMin: number | null;
   backtest: { method: string; mae: number; runs: number; within10: number | null; trainRuns: number | null }[];
@@ -31,7 +32,7 @@ type Props = {
 export default function RunView(p: Props) {
   const router = useRouter();
   const [dest, setDest] = useState<number>(p.initialStop ?? p.results.at(-1)!.seq);
-  const [open, setOpen] = useState<{ seq: number; which: "arr" | "dep" } | null>(null);
+  const [open, setOpen] = useState<{ seq: number; which: "arr" | "dep" } | null>(p.initialWhy ? { seq: p.initialWhy, which: "arr" } : null);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
 

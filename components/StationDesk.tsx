@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { fmt } from "@/lib/cascade";
 
-type Row = {
+export type Row = {
   runId: string; label: string; replay: boolean; seq: number; name: string;
   schedArr: number | null; schedDep: number | null; expArr: string; expDep: string;
   arrDelay: number | null; depDelay: number | null; arrDone: boolean; depDone: boolean;
@@ -46,10 +46,10 @@ export default function StationDesk({ rows, reasons }: { rows: Row[]; reasons: s
   );
 }
 
-function EntrySheet({ row, kind, reasons, onClose }: { row: Row; kind: "arr" | "dep"; reasons: string[]; onClose: () => void }) {
+export function EntrySheet({ row, kind, reasons, onClose, initialReason }: { row: Row; kind: "arr" | "dep"; reasons: string[]; onClose: () => void; initialReason?: string }) {
   const router = useRouter();
   const [time, setTime] = useState(toHHMM(row.defaultAt));
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(initialReason ?? "");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);

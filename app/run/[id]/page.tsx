@@ -5,9 +5,9 @@ import { currentUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function RunPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ stop?: string }> }) {
+export default async function RunPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ stop?: string; why?: string }> }) {
   const { id } = await params;
-  const { stop } = await searchParams;
+  const { stop, why } = await searchParams;
   const { sb, user } = await currentUser();
   const b = await loadRun(sb, id);
   if (!b) notFound();
@@ -26,6 +26,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       historyRuns={b.historyRuns}
       savedSeqs={(trips ?? []).map((t) => t.dest_seq)}
       initialStop={stop ? Number(stop) : undefined}
+      initialWhy={why ? Number(why) : undefined}
       lastReport={lastReport ? { source: lastReport.source, enteredAt: lastReport.enteredAt ?? null, seq: lastReport.seq } : null}
       nowMin={r.kind === "replay" ? null : nowMinutes(r.run_date)}
       predictions={(plog ?? []).map((x) => ({ seq: x.seq, kind: x.kind, predicted: x.predicted_at, actual: x.actual_at }))}

@@ -44,7 +44,7 @@ export async function fanOut(runId: string) {
     const body = messages.join(" ");
     await db.from("notifications").insert({ user_id: t.user_id, trip_id: t.id, title, body });
     await db.from("saved_trips").update({ last_alerted_eta: eta, last_alerted_at: new Date().toISOString(), near_alert_sent: t.near_alert_sent || near }).eq("id", t.id);
-    await push(t.user_id, title, body, `/run/${runId}?stop=${t.dest_seq}`);
+    await push(t.user_id, title, body, `/run/${runId}?stop=${t.dest_seq}&why=${t.dest_seq}`);
     sent++;
   }
   return { sent, nowMin: nowMinutes(bundle.run.run_date) };
