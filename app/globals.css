@@ -213,3 +213,39 @@ button { cursor: pointer; }
   .board-table td, .board-table th { padding: 9px 5px; font-size: 13px; }
   .hide-sm { display: none; }
 }
+
+/* Journey track: horizontal line of stations with the train between two of them */
+.journey-track { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--paper); }
+.jt-head { padding: 12px 16px 4px; display: flex; flex-direction: column; gap: 2px; }
+.jt-head b { font-size: 17px; color: var(--deep); }
+.jt-head span { font-size: 14px; color: var(--ink); }
+.jt-head small { font-size: 12px; color: var(--muted); }
+.jt-scroll { overflow-x: auto; scroll-behavior: smooth; padding: 8px 8px 14px; -webkit-overflow-scrolling: touch; }
+.jt-line { display: flex; list-style: none; margin: 0; padding: 0 8px; min-width: max-content; }
+.jt-stop { position: relative; width: 116px; flex: 0 0 116px; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 30px; }
+.jt-rail { position: absolute; top: 38px; right: 50%; width: 100%; height: 4px; background: var(--line); border-radius: 2px; }
+.jt-stop.done .jt-rail, .jt-stop.current .jt-rail { background: var(--green); }
+.jt-stop.next .jt-rail { background: linear-gradient(90deg, var(--green), var(--line)); }
+.jt-train { position: absolute; top: -22px; transform: translateX(-50%); font-size: 22px; line-height: 1; transition: left 1s ease; }
+.jt-train.near { animation: jt-pulse 1.2s ease-in-out infinite; }
+@keyframes jt-pulse { 50% { transform: translateX(-50%) scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .jt-train, .jt-train.near { animation: none; transition: none; } }
+.jt-dot { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.jt-stop.done .jt-dot { background: var(--green); border-color: var(--green); }
+.jt-stop.current .jt-dot { width: 30px; height: 30px; margin-top: -5px; border-color: var(--deep); background: #fff; }
+.jt-stop.next .jt-dot { border-color: var(--amber); }
+.jt-stop.mine .jt-dot { box-shadow: 0 0 0 3px var(--amber-bg), 0 0 0 5px var(--amber); }
+.jt-name { margin-top: 8px; font-weight: 700; font-size: 13px; color: var(--deep); line-height: 1.2; padding: 0 4px; }
+.jt-time { font-size: 12px; color: var(--muted); }
+.jt-label { margin-top: 4px; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: var(--pale); color: var(--green); }
+.jt-stop.next .jt-label { background: var(--amber-bg); color: var(--amber); }
+.jt-stop.current .jt-label { background: var(--deep); color: #fff; }
+.jt-stop.todo .jt-name { color: var(--muted); }
+
+/* Likely factors under the why breakdown: evidence, not confirmed causes */
+.factors { margin-top: 12px; border: 1px dashed var(--amber); background: var(--amber-bg); border-radius: 8px; padding: 10px 12px; }
+.factors h4 { margin: 0 0 6px; font-size: 14px; color: var(--amber); }
+.factors h4 span { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-left: 6px; }
+.factors ul { margin: 0 0 6px; padding-left: 18px; font-size: 13px; color: var(--ink); }
+.factors li { margin: 4px 0; }
+.factors li small { display: block; color: var(--muted); font-size: 11px; }

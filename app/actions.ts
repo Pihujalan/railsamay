@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { isoOf } from "@/lib/run";
+import { isoOf, loadRun } from "@/lib/run";
 import { adminClient } from "@/lib/supabase/admin";
 import { currentUser, userClient } from "@/lib/supabase/server";
 
@@ -56,7 +56,10 @@ export async function signOut() {
 export async function saveTrip(runId: string, destSeq: number) {
   const { sb, user } = await currentUser();
   if (!user) return { error: "Sign in first." };
-  const { error } = await sb.from("saved_trips").upsert({ user_id: user.id, run_id: runId, dest_seq: destSeq }, { onConflict: "user_id,run_id,dest_seq" });
+  // Remember the expected time now, so the first change after saving is alerted (not just used as a baseline).
+  const bundle = await loadRun(sb, runId);
+  const eta = bundle?.results.find((r) => r.seq === destSeq)?.expArr ?? null;
+  const { error } = await sb.from("saved_trips").upsert({ user_id: user.id, run_id: runId, dest_seq: destSeq, last_alerted_eta: eta }, { onConflict: "user_id,run_id,dest_seq" });
   revalidatePath(`/run/${runId}`);
   return error ? { error: error.message } : { ok: true };
 }

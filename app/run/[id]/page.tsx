@@ -3,6 +3,7 @@ import RunView from "@/components/RunView";
 import { loadRun, nowMinutes } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
 import { liveTrainList } from "@/lib/railradar";
+import { weatherAlong } from "@/lib/weather";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const { data: plog } = await sb.from("prediction_log").select("seq, kind, predicted_at, actual_at").eq("run_id", id);
   const lastReport = [...b.reports].sort((x, y) => (x.enteredAt ?? "").localeCompare(y.enteredAt ?? "")).at(-1);
   const r: any = b.run;
+  const weather = await weatherAlong(b.results, b.coords, r.kind === "replay" ? r.replay_of : r.run_date);
   // Accept a stop number or a station code; ignore anything that isn't on this route.
   const pick = (v?: string) => {
     if (!v) return undefined;
@@ -32,6 +34,9 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       originReason={b.originReason}
       historyRuns={b.historyRuns}
       syntheticRuns={b.syntheticRuns}
+      history={b.history}
+      stretch={b.stretch}
+      weather={weather}
       sharedReplay={Boolean(profile?.demo)}
       liveTracked={liveTrainList().includes(b.train.number)}
       liveList={liveTrainList()}

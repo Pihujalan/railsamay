@@ -19,6 +19,7 @@ export type RunBundle = {
   historyRuns: number;
   stretch: StretchStats;
   history: HaltStats;
+  coords: Record<number, { lat: number; lng: number }>;
   originReadyAt: { at: number; reason: string } | null;
   syntheticRuns: number; // past runs behind the estimates that are labelled synthetic
   replaySynthetic: boolean; // this replay copies a synthetic run
@@ -29,11 +30,14 @@ export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[]
   if (!run) return null;
   const [{ data: train }, { data: stops }, { data: events }, { data: st }, { data: hs }] = await Promise.all([
     sb.from("trains").select("*").eq("number", run.train).single(),
-    sb.from("train_stops").select("seq, station, sched_arr, sched_dep, min_dwell, platform, stations(name)").eq("train", run.train).order("seq"),
+    sb.from("train_stops").select("seq, station, sched_arr, sched_dep, min_dwell, platform, stations(name, lat, lng)").eq("train", run.train).order("seq"),
     sb.from("run_events").select("*").eq("run_id", runId).order("entered_at"),
     sb.from("stretch_stats").select("*").eq("train", run.train),
     sb.from("halt_stats").select("*").eq("train", run.train),
   ]);
+  const coords: Record<number, { lat: number; lng: number }> = Object.fromEntries(
+    (stops ?? []).filter((s: any) => s.stations?.lat != null && s.stations?.lng != null).map((s: any) => [s.seq, { lat: Number(s.stations.lat), lng: Number(s.stations.lng) }]),
+  );
   const halts: Halt[] = (stops ?? []).map((s: any) => ({
     seq: s.seq,
     code: s.station,
@@ -104,6 +108,7 @@ export async function loadRun(sb: SupabaseClient, runId: string, extra: Report[]
     originReason: originReadyAt?.reason,
     historyRuns: Math.max(0, ...Object.values(history).map((h) => h.samples)),
     stretch,
+    coords,
     history,
     originReadyAt,
     syntheticRuns,

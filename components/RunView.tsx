@@ -1,9 +1,11 @@
 "use client";
+import { likelyFactors, type Weather } from "@/lib/factors";
+import JourneyTrack from "./JourneyTrack";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { saveTrip } from "@/app/actions";
-import { breakdown, fmt, type HaltResult } from "@/lib/cascade";
+import { breakdown, fmt, type HaltResult, type HaltStats, type StretchStats } from "@/lib/cascade";
 import { browserClient } from "@/lib/supabase/browser";
 
 const signed = (d: number | null) => (d === null ? "–" : d === 0 ? "On time" : `${d > 0 ? "+" : "−"}${Math.abs(d)} min`);
@@ -23,6 +25,9 @@ type Props = {
   historyRuns: number;
   syntheticRuns?: number;
   liveTracked?: boolean;
+  history: HaltStats;
+  stretch: StretchStats;
+  weather: Record<number, Weather>;
   sharedReplay?: boolean; // one-click reviewer accounts share their replays
   liveList?: string[]; // false when this train is outside the live-feed polling list
   savedSeqs: number[];
@@ -61,6 +66,10 @@ export default function RunView(p: Props) {
   const whyDelay = whyWhich === "arr" ? w.arrDelay : w.depDelay;
   const whyHistory = (whyWhich === "arr" ? w.arrStatus : w.depStatus) === "history";
   const hasStaffReason = parts.some((x) => x.kind === "reported");
+  const factors = useMemo(
+    () => likelyFactors({ results: p.results, whySeq: w.seq, history: p.history, stretch: p.stretch, originReason: p.originReason, weather: p.weather, runs: p.historyRuns }),
+    [p.results, w.seq, p.history, p.stretch, p.originReason, p.weather, p.historyRuns],
+  );
   const maxPart = Math.max(1, ...parts.map((x) => Math.abs(x.minutes)));
 
   const realHalts = p.results.filter((r) => isReal(r.arrStatus) || isReal(r.depStatus));
@@ -132,6 +141,12 @@ export default function RunView(p: Props) {
               {p.liveTracked === false && p.run.kind !== "replay" && <small>Live tracking covers {(p.liveList ?? []).join(" and ")} only, to stay inside the free data plan. Station staff reports still update this train.</small>}
             </div>
           </div>
+          <JourneyTrack
+            results={p.results}
+            nowMin={p.nowMin}
+            destSeq={dest}
+            lastUpdate={p.lastReport && lastName ? `${p.lastReport.source === "station_master" ? "station staff" : "live feed"} at ${lastName}${p.lastReport.enteredAt ? `, entered ${clock(p.lastReport.enteredAt)} IST` : ""}` : null}
+          />
           <div className="panel-head">
             <h3>Journey timetable</h3>
             <div className="legend" aria-hidden="true"><span><i className="past" />Real time</span><span><i className="future" />Estimated</span></div>
@@ -227,6 +242,15 @@ export default function RunView(p: Props) {
                 <p className="subline mt-2" style={{ color: "var(--amber-800, #92400e)" }}>
                   <b>No reason reported yet.</b> {whyHistory ? `This train has no real update yet, so this is its usual delay here from ${p.historyRuns} past runs. ` : ""}Reasons come only from station staff, who add one with a single tap when their station loses more than 5 minutes. RailSamay never guesses a cause.
                 </p>
+              )}
+              {factors.length > 0 && (
+                <div className="factors" aria-label="Likely factors, not confirmed">
+                  <h4>Likely factors <span>not confirmed</span></h4>
+                  <ul>
+                    {factors.map((f, i) => <li key={i}>{f.text} <small>{f.source}</small></li>)}
+                  </ul>
+                  <p className="subline">These come from past runs, the timetable and weather data. They are not added to the delay above and are not a reported cause.</p>
+                </div>
               )}
               <div className="total"><span>Net delay</span><strong style={(whyDelay ?? 0) <= 0 ? { color: "var(--green)" } : undefined}>{signed(whyDelay)}</strong></div>
               <p className="subline">Every part comes from a real report or a real running time, and the parts add up to the total. A reason appears only when station staff gave one.</p>
