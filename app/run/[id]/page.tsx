@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { quickSignIn } from "@/app/actions";
 import RunView from "@/components/RunView";
 import { loadRun, nowMinutes } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
@@ -7,9 +9,9 @@ import { weatherAlong } from "@/lib/weather";
 
 export const dynamic = "force-dynamic";
 
-export default async function RunPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ stop?: string; why?: string }> }) {
+export default async function RunPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ stop?: string; why?: string; tour?: string }> }) {
   const { id } = await params;
-  const { stop, why } = await searchParams;
+  const { stop, why, tour } = await searchParams;
   const { sb, user, profile } = await currentUser();
   const b = await loadRun(sb, id);
   if (!b) notFound();
@@ -25,7 +27,20 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     const hit = b.results.find((h) => String(h.seq) === v || h.code === v.toUpperCase());
     return hit && hit.seq !== b.results[0].seq ? hit.seq : undefined;
   };
+  const tourBanner = tour === "1" ? (
+    <div className="tour" role="note">
+      <b>Tour, step 1 of 3: you are a passenger going to Kishangarh.</b> This is the real 12015 run of {r.replay_of}, replayed up to Gandhinagar Jaipur. Your journey is saved for alerts. Tap any delay to see where the minutes came from.
+      <form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><button className="btn-primary mt-2">Next: report a delay as the Jaipur station master</button></form>
+    </div>
+  ) : tour === "3" ? (
+    <div className="tour" role="note">
+      <b>Tour, step 3 of 3: back as the passenger.</b> The bell at the top has your alert, Kishangarh&apos;s expected time has moved, and the breakdown below shows the reason the station master gave.
+      <div className="mt-2"><Link href="/trains" className="btn-ghost">Finish the tour</Link></div>
+    </div>
+  ) : null;
   return (
+    <>
+    {tourBanner}
     <RunView
       runId={id}
       train={{ number: b.train.number, name: b.train.name, source: b.train.source }}
@@ -48,5 +63,6 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       predictions={(plog ?? []).map((x) => ({ seq: x.seq, kind: x.kind, predicted: x.predicted_at, actual: x.actual_at }))}
       backtest={(bt ?? []).map((x) => ({ method: x.method, mae: Number(x.mae), runs: x.runs, within10: x.within_10 ?? null, trainRuns: x.train_runs ?? null }))}
     />
+    </>
   );
 }

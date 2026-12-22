@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import QuickSignIn from "@/components/QuickSignIn";
+import { startTour } from "@/app/actions";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { delayText, summarize } from "@/lib/summary";
 import { adminClient } from "@/lib/supabase/admin";
@@ -41,6 +42,7 @@ export default async function Home() {
             <li>• <b>Real data:</b> 6 trains through Jaipur, 28 days of real runs, every time labelled with its source.</li>
           </ul>
           <div className="flex flex-wrap gap-3">
+            <form action={startTour}><button className="btn-primary">Take the 2-minute tour</button></form>
             <Link href="/signup" className="btn-ghost">Create account</Link>
             <Link href="/login" className="btn-ghost">Sign in with email</Link>
           </div>

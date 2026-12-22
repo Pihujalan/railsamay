@@ -249,3 +249,6 @@ button { cursor: pointer; }
 .factors ul { margin: 0 0 6px; padding-left: 18px; font-size: 13px; color: var(--ink); }
 .factors li { margin: 4px 0; }
 .factors li small { display: block; color: var(--muted); font-size: 11px; }
+
+/* Guided tour banner */
+.tour { border: 2px solid var(--deep); background: var(--pale); border-radius: 9px; padding: 12px 14px; font-size: 14px; color: var(--ink); margin-bottom: 12px; }

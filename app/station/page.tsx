@@ -1,3 +1,4 @@
+import { quickSignIn } from "@/app/actions";
 import { redirect } from "next/navigation";
 import StationDesk from "@/components/StationDesk";
 import { fmt } from "@/lib/cascade";
@@ -6,7 +7,7 @@ import { currentUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function Station({ searchParams }: { searchParams: Promise<{ at?: string }> }) {
+export default async function Station({ searchParams }: { searchParams: Promise<{ at?: string; run?: string; tour?: string }> }) {
   const { sb, user, profile } = await currentUser();
   if (!profile || !["station_master", "supervisor", "admin"].includes(profile.role)) redirect("/request-role");
   const wide = profile.role !== "station_master";
@@ -15,7 +16,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
   const options = wide
     ? [...new Map((allStations ?? []).map((s: any) => [s.station, s.stations?.name ?? s.station])).entries()]
     : [...new Map((allStations ?? []).filter((s: any) => (assigned ?? []).some((a) => a.station === s.station)).map((s: any) => [s.station, s.stations?.name ?? s.station])).entries()];
-  const { at } = await searchParams;
+  const { at, run: tourRun, tour } = await searchParams;
   const station = at && options.some(([c]) => c === at) ? at : options.find(([c]) => c === "JP")?.[0] ?? options[0]?.[0];
   if (!station) return <p className="card text-sm">No station is assigned to you yet. An admin assigns stations.</p>;
 
@@ -82,7 +83,13 @@ export default async function Station({ searchParams }: { searchParams: Promise<
           You&apos;re using a reviewer account. Check impact works on any train, and you can submit reports on replays of real past runs. Live trains stay real, so submitting on them is turned off. <a href="/trains" className="font-bold underline">Start a replay</a>
         </p>
       )}
-      <StationDesk key={station} rows={rows} reasons={[...REASONS]} history={history} reviewer={!!profile.demo} />
+      {tour && tourRun && (
+        <div className="tour" role="note">
+          <b>Tour, step 2 of 3: you are the Jaipur station master.</b> The demo replay is selected. Choose <b>Departure</b>, type a time about 30 minutes after the scheduled 10:45, tap a reason, press <b>Check impact</b>, then <b>Submit report</b>.
+          <form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><button className="btn-primary mt-2">Next: see it as the passenger</button></form>
+        </div>
+      )}
+      <StationDesk key={station} rows={rows} reasons={[...REASONS]} history={history} reviewer={!!profile.demo} initial={tourRun ? { kind: "dep", runId: tourRun } : undefined} />
     </div>
   );
 }

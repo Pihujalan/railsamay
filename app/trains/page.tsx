@@ -1,7 +1,7 @@
 import Link from "next/link";
 import TrackForm from "@/components/TrackForm";
 import ReplayForm from "@/components/ReplayForm";
-import { resetReplays } from "../actions";
+import { resetReplays, startTour } from "../actions";
 import { fmt } from "@/lib/cascade";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { delayText, summarize } from "@/lib/summary";
@@ -65,7 +65,10 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
     <div className="space-y-6">
       <div className="intro flex flex-wrap items-end justify-between gap-2">
         <div><h1>Track your train</h1><p>See when your train will arrive, and what caused any delay.</p></div>
-        <span className="subline">All times in IST · 24-hour clock</span>
+        <div className="flex items-center gap-3">
+          {profile?.demo && <form action={startTour}><button className="btn-primary">Take the 2-minute tour</button></form>}
+          <span className="subline">All times in IST · 24-hour clock</span>
+        </div>
       </div>
       <TrackForm trains={formTrains} />
 

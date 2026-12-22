@@ -30,7 +30,7 @@ export async function quickSignIn(role: QuickRole, next?: string) {
   await sb.auth.signOut();
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) redirect(`/login?quick=failed`);
-  redirect(next && next.startsWith("/run/") ? safeNext(next) : role === "passenger" ? "/trains" : "/station");
+  redirect(next && (next.startsWith("/run/") || next.startsWith("/station")) ? safeNext(next) : role === "passenger" ? "/trains" : "/station");
 }
 
 export async function signUp(_: unknown, form: FormData) {
@@ -157,4 +157,39 @@ export async function importNow(): Promise<{ log: string[] }> {
   } catch (e) {
     return { log: [`Failed: ${(e as Error).message}`] };
   }
+}
+
+// Guided tour: sign in as the passenger, replay the latest real 12015 run up to Gandhinagar Jaipur,
+// and watch Kishangarh. The next steps switch to the station master and back.
+export async function startTour() {
+  const email = process.env.DEMO_PASSENGER_EMAIL, password = process.env.DEMO_PASSENGER_PASSWORD;
+  if (!email || !password) redirect("/login");
+  const sb = await userClient();
+  await sb.auth.signOut();
+  const { data: auth, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error || !auth.user) redirect("/login?quick=failed");
+  const db = adminClient();
+  const train = "12015";
+  const { data: dates } = await db.from("history_dates").select("run_date, synthetic").eq("train", train).eq("synthetic", false).order("run_date", { ascending: false }).limit(1);
+  const { data: stops } = await db.from("train_stops").select("seq, station, sched_arr, sched_dep").eq("train", train).order("seq");
+  const date = dates?.[0]?.run_date;
+  const upto = stops?.find((s: any) => s.station === "GADJ")?.seq;
+  const ksg = stops?.find((s: any) => s.station === "KSG")?.seq;
+  if (!date || !upto || !ksg) redirect("/trains");
+  const { data: run, error: e2 } = await sb.from("train_runs").insert({ train, run_date: date, kind: "replay", owner: auth.user.id, replay_of: date }).select("id").single();
+  if (e2 || !run) redirect("/trains");
+  const bySeq = Object.fromEntries((stops ?? []).map((s: any) => [s.seq, s]));
+  const { data: hist } = await db.from("history_runs").select("*").eq("train", train).eq("run_date", date).lte("seq", upto);
+  const rows: any[] = [];
+  for (const h of hist ?? []) {
+    const s = bySeq[h.seq];
+    if (!s) continue;
+    if (h.arr_delay != null && s.sched_arr != null) rows.push({ run_id: run.id, seq: h.seq, kind: "arr", actual_at: isoOf(s.sched_arr + h.arr_delay, date), source: "live_feed", note: `Real recorded time, run of ${date}` });
+    if (h.dep_delay != null && s.sched_dep != null && h.seq < upto) rows.push({ run_id: run.id, seq: h.seq, kind: "dep", actual_at: isoOf(s.sched_dep + h.dep_delay, date), source: "live_feed", note: `Real recorded time, run of ${date}` });
+  }
+  if (rows.length) await db.from("run_events").insert(rows);
+  const bundle = await loadRun(sb, run.id);
+  const eta = bundle?.results.find((r) => r.seq === ksg)?.expArr ?? null;
+  await sb.from("saved_trips").upsert({ user_id: auth.user.id, run_id: run.id, dest_seq: ksg, last_alerted_eta: eta }, { onConflict: "user_id,run_id,dest_seq" });
+  redirect(`/run/${run.id}?stop=KSG&tour=1`);
 }

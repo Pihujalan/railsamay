@@ -20,9 +20,9 @@ const fromDateTime = (runDate: string, date: string, time: string) => {
   return days * 1440 + h * 60 + mi;
 };
 
-export default function StationDesk({ rows, reasons, history, initial, reviewer = false }: { rows: Row[]; reasons: string[]; history: HistoryItem[]; initial?: { kind?: "arr" | "dep"; reason?: string }; reviewer?: boolean }) {
+export default function StationDesk({ rows, reasons, history, initial, reviewer = false }: { rows: Row[]; reasons: string[]; history: HistoryItem[]; initial?: { kind?: "arr" | "dep"; reason?: string; runId?: string }; reviewer?: boolean }) {
   const router = useRouter();
-  const [pick, setPick] = useState(0);
+  const [pick, setPick] = useState(() => Math.max(0, rows.findIndex((r) => r.runId === initial?.runId)));
   const row = rows[pick];
   const [kind, setKind] = useState<"arr" | "dep">(initial?.kind ?? (row && row.schedArr === null ? "dep" : "arr"));
   const start = row ? toDateTime(row.runDate, row.defaultAt) : { date: "", time: "" };
