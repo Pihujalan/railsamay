@@ -24,7 +24,9 @@ export async function fanOut(runId: string) {
     const last = t.last_alerted_eta as number | null;
     const since = t.last_alerted_at ? (Date.now() - Date.parse(t.last_alerted_at)) / 60000 : Infinity;
     const change = last === null ? 0 : eta - last;
-    if (last !== null && Math.abs(change) >= 5 && (since >= 10 || Math.abs(change) >= 15)) {
+    // Live runs wait 10 min between small changes so passengers are not spammed; replays are demos, so no wait.
+    const cooldown = (bundle.run as any).kind === "replay" ? 0 : 10;
+    if (last !== null && Math.abs(change) >= 5 && (since >= cooldown || Math.abs(change) >= 15)) {
       messages.push(`Now expected at ${dest.name} ${fmt(eta)} (${dest.arrDelay! >= 0 ? "+" : ""}${dest.arrDelay} min), ${change > 0 ? "later" : "earlier"} by ${Math.abs(change)} min.`);
     }
     if (latestReason && latestReason.seq <= t.dest_seq && messages.length) {
