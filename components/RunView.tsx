@@ -1,17 +1,18 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { saveTrip } from "@/app/actions";
-import { breakdown, fmt, type HaltResult, type Part } from "@/lib/cascade";
+import { breakdown, fmt, type HaltResult } from "@/lib/cascade";
 import { browserClient } from "@/lib/supabase/browser";
 
-const tone = (d: number | null) =>
-  d === null ? "bg-slate-100 text-slate-600" : d <= 5 ? "bg-emerald-100 text-emerald-800" : d <= 30 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800";
-const signed = (d: number | null) => (d === null ? "" : d === 0 ? "On time" : `${d > 0 ? "+" : ""}${d} min`);
+const signed = (d: number | null) => (d === null ? "–" : d === 0 ? "On time" : `${d > 0 ? "+" : "−"}${Math.abs(d)} min`);
+const mins = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)} min`;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
-const statusText: Record<string, string> = { reported: "Reported by station", feed: "Live feed (real)", expected: "Expected", history: "Usual, from past runs" };
-const kindStyle: Record<Part["kind"], string> = { reported: "border-indigo-500", feed: "border-sky-500", expected: "border-dashed border-slate-400" };
+const dayMonth = (d: string) => new Date(d + "T12:00:00+05:30").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const sourceText: Record<string, string> = { reported: "Reported by station staff", feed: "Live feed (real)", expected: "Estimate", history: "Usual, from past runs" };
+const delayClass = (d: number | null) => (d === null || d <= 0 ? "delay ontime" : d > 30 ? "delay late" : "delay");
+const isReal = (s: string | null) => s === "reported" || s === "feed";
 
 type Props = {
   runId: string;
@@ -31,10 +32,12 @@ type Props = {
 
 export default function RunView(p: Props) {
   const router = useRouter();
-  const [dest, setDest] = useState<number>(p.initialStop ?? p.results.at(-1)!.seq);
-  const [open, setOpen] = useState<{ seq: number; which: "arr" | "dep" } | null>(p.initialWhy ? { seq: p.initialWhy, which: "arr" } : null);
+  const first = p.results[0], last = p.results.at(-1)!;
+  const [dest, setDest] = useState<number>(p.initialStop ?? last.seq);
+  const [whySeq, setWhySeq] = useState<number>(p.initialWhy ?? p.initialStop ?? last.seq);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
+  const whyRef = useRef<HTMLElement>(null);
 
   // Live: when any real time lands on this run, re-render with the recalculated cascade.
   useEffect(() => {
@@ -48,127 +51,180 @@ export default function RunView(p: Props) {
   }, [p.runId, router]);
 
   const d = p.results.find((r) => r.seq === dest)!;
-  const parts = useMemo(() => (open ? breakdown(p.results, open.seq, open.which, p.originReason) : []), [open, p.results, p.originReason]);
-  const openHalt = open ? p.results.find((r) => r.seq === open.seq) : null;
+  const w = p.results.find((r) => r.seq === whySeq) ?? d;
+  const whyWhich: "arr" | "dep" = w.seq === first.seq ? "dep" : "arr";
+  const parts = useMemo(() => breakdown(p.results, w.seq, whyWhich, p.originReason), [p.results, w.seq, whyWhich, p.originReason]);
+  const whyDelay = whyWhich === "arr" ? w.arrDelay : w.depDelay;
+  const maxPart = Math.max(1, ...parts.map((x) => Math.abs(x.minutes)));
+
+  const realHalts = p.results.filter((r) => isReal(r.arrStatus) || isReal(r.depStatus));
+  const lastReal = realHalts.at(-1);
   const lastName = p.lastReport ? p.results.find((r) => r.seq === p.lastReport!.seq)?.name : null;
-  const updated = p.lastReport?.enteredAt ? new Date(p.lastReport.enteredAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : null;
   const feedAge = p.run.feedCheckedAt ? (Date.now() - Date.parse(p.run.feedCheckedAt)) / 60000 : null;
-  const running = p.nowMin !== null && p.nowMin >= (p.results[0].schedDep ?? 0) && p.nowMin <= (p.results.at(-1)!.expArr ?? 0) + 30;
+  const running = p.nowMin !== null && p.nowMin >= (first.schedDep ?? 0) && p.nowMin <= (last.expArr ?? 0) + 30;
   const stale = running && (feedAge === null || feedAge > 45) && (!p.lastReport || (Date.now() - Date.parse(p.lastReport.enteredAt ?? "")) / 60000 > 45);
   const saved = p.savedSeqs.includes(dest);
   const bt = Object.fromEntries(p.backtest.map((b) => [b.method, b]));
+  const destDelay = d.seq === first.seq ? d.depDelay : d.arrDelay;
+  const destReal = isReal(d.seq === first.seq ? d.depStatus : d.arrStatus);
+  const destSched = d.seq === first.seq ? d.schedDep : d.schedArr;
+  const destExp = d.seq === first.seq ? d.expDep : d.expArr;
+  const destStatus = d.seq === first.seq ? d.depStatus : d.arrStatus;
+  const finalDelay = lastReal ? (lastReal.depDelay ?? lastReal.arrDelay ?? 0) : null;
+
+  const pill =
+    p.run.status === "cancelled" ? <span className="status bad">Cancelled</span>
+    : p.run.status === "diverted" ? <span className="status bad">Diverted</span>
+    : p.run.kind === "replay" ? <span className="status plain">{p.run.simulated ? "Simulation" : "Replay"}</span>
+    : p.run.status === "completed" ? <span className="status plain">Arrived</span>
+    : !lastReal && p.nowMin !== null && p.nowMin < (first.schedDep ?? 0) ? <span className="status plain">Not started</span>
+    : finalDelay !== null && finalDelay > 5 ? <span className="status">Running late</span>
+    : <span className="status ok">On schedule</span>;
+
+  function openWhy(seq: number) {
+    setWhySeq(seq);
+    if (typeof window !== "undefined" && window.innerWidth <= 760) setTimeout(() => whyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }
 
   return (
     <div className="space-y-4">
+      <Link href="/trains" className="text-sm font-bold text-indigo-700 underline">← All trains</Link>
       {p.run.kind === "replay" && (
-        <div className="rounded-xl bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200">
-          {p.run.simulated ? <><b>Simulation on a real run</b> of {p.run.replayOf}: real recorded times up to where you started, plus delays you added.</> : <>Replay of the real run on <b>{p.run.replayOf}</b>: real recorded times up to where you started.</>} Only you can see it. Add a delay from the Station page.
+        <div className="rounded-lg bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200" role="note">
+          {p.run.simulated ? <><b>Simulation on a real run</b> of {p.run.replayOf}: real recorded times up to where the replay starts, plus delays added by staff.</> : <><b>Replay of the real run</b> on {p.run.replayOf}: real recorded times up to where the replay starts.</>} Only you can see it. Add a delay from the Station desk.
         </div>
       )}
-      {p.run.exception && <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200">Live feed reports: {p.run.exception}. Expected times may not apply.</div>}
+      {p.run.exception && <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200" role="alert">Live feed reports: {p.run.exception}. Expected times may not apply.</div>}
 
-      <div className="card space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="label">{p.train.number} · {p.train.name} · {p.run.date}</div>
-            <label className="mt-1 block text-sm text-slate-600">
-              Your stop{" "}
-              <select value={dest} onChange={(e) => setDest(Number(e.target.value))} className="ml-1 rounded-lg border border-slate-300 px-2 py-1 text-sm font-semibold text-slate-900">
+      <div className="layout">
+        <section className="panel route-panel" aria-label="Journey timetable">
+          <div className="train-top">
+            <div>
+              <div className="train-code">{p.train.number} · JOURNEY {dayMonth(p.run.date).toUpperCase()}</div>
+              <h2>{p.train.name}</h2>
+              <div className="subline">{first.name} → {last.name}</div>
+            </div>
+            {pill}
+          </div>
+          <div className="progress">
+            <span className="live-marker" aria-hidden="true">➜</span>
+            <div>
+              {p.lastReport && lastName ? (
+                <>
+                  <b>Last update: {lastName}</b>
+                  <small>{p.lastReport.source === "station_master" ? "Station staff" : "Live feed"}{p.lastReport.enteredAt ? ` at ${clock(p.lastReport.enteredAt)} IST` : ""} · {realHalts.length} of {p.results.length} stops have real times</small>
+                </>
+              ) : (
+                <>
+                  <b>No real update yet</b>
+                  <small>{d.arrStatus === "history" ? `Estimates use the median of ${p.historyRuns} real past runs.` : "Times follow the timetable until the first report."}</small>
+                </>
+              )}
+              {stale && <small className="font-bold text-amber-800">No fresh data for 45+ min, so treat these as estimates.</small>}
+            </div>
+          </div>
+          <div className="panel-head">
+            <h3>Journey timetable</h3>
+            <div className="legend" aria-hidden="true"><span><i className="past" />Real time</span><span><i className="future" />Estimated</span></div>
+          </div>
+          <table className="route-table">
+            <thead>
+              <tr><th scope="col">Station</th><th scope="col">Sched.</th><th scope="col">Real / est.</th><th scope="col">Delay</th></tr>
+            </thead>
+            <tbody>
+              {p.results.map((r, i) => {
+                const origin = i === 0, term = i === p.results.length - 1;
+                const st = origin ? r.depStatus : r.arrStatus;
+                const delay = origin ? r.depDelay : r.arrDelay;
+                const done = isReal(r.arrStatus) || isReal(r.depStatus);
+                const pred = p.predictions.find((x) => x.seq === r.seq && x.kind === "arr" && x.predicted);
+                return (
+                  <tr key={r.seq} className={`${r.seq === dest ? "chosen" : ""} ${r.seq === w.seq ? "why-on" : ""}`}>
+                    <td className={`rail-cell ${done ? "done" : ""} ${lastReal?.seq === r.seq ? "current" : ""}`}>
+                      <div className="station-n">{r.name}</div>
+                      <div className="station-code">{r.code}{origin ? " · Origin" : term ? " · Terminus" : r.seq === dest ? " · Your stop" : ""}{r.platform ? ` · PF ${r.platform}` : ""}</div>
+                    </td>
+                    <td>
+                      <div className="time">{fmt(origin ? r.schedDep : r.schedArr)}</div>
+                      {!origin && !term && <div className="time-sub hide-sm">dep {fmt(r.schedDep)}</div>}
+                    </td>
+                    <td>
+                      <div className={`time ${isReal(st) ? "" : "pred"}`}>{fmt(origin ? r.expDep : r.expArr)}</div>
+                      <div className="time-sub">{st ? sourceText[st] : ""}</div>
+                      {pred && <div className="time-sub hide-sm">predicted {clock(pred.predicted!)}</div>}
+                    </td>
+                    <td>
+                      <button className={delayClass(delay)} onClick={() => openWhy(r.seq)} aria-label={`Why ${signed(delay)} at ${r.name}`} aria-controls="why-panel">{signed(delay)}</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="tablefoot">
+            <span>Tap any delay to see what caused it.</span>
+            <Link href={`/insights/${p.train.number}`} className="font-bold text-indigo-700 underline">Where this train usually loses time</Link>
+          </div>
+        </section>
+
+        <aside className="side">
+          <section className="panel arrival-panel" aria-label="Your arrival">
+            <div className="arrival">
+              <div className="flex items-center justify-between">
+                <label htmlFor="dest" className="label">{d.seq === first.seq ? "Departure" : "Your stop"}</label>
+                <span className="label">{d.code}</span>
+              </div>
+              <select id="dest" value={dest} onChange={(e) => { setDest(Number(e.target.value)); setWhySeq(Number(e.target.value)); }} className="input mt-1 font-bold">
                 {p.results.slice(1).map((r) => <option key={r.seq} value={r.seq}>{r.name}</option>)}
               </select>
-            </label>
-          </div>
-          <button
-            className={saved ? "btn-ghost" : "btn-primary"}
-            disabled={saved || pending}
-            onClick={() => start(async () => { const r = await saveTrip(p.runId, dest); setMsg(r?.error ?? "Saved. You'll get alerts when this changes."); })}
-          >
-            {saved ? "Alerts on" : "Save + alerts"}
-          </button>
-        </div>
-        <div className="grid grid-cols-3 items-end gap-2">
-          <div><div className="label">Scheduled</div><div className="text-2xl font-bold">{fmt(d.schedArr)}</div></div>
-          <div>
-            <div className="label">{d.arrStatus === "reported" || d.arrStatus === "feed" ? "Actual" : "Expected"}</div>
-            <div className="text-2xl font-bold">{fmt(d.expArr)}</div>
-            {d.range && <div className="text-xs text-slate-500">Usually {fmt(d.range.low)} to {fmt(d.range.high)} ({d.range.samples} past runs)</div>}
-          </div>
-          <button onClick={() => setOpen({ seq: d.seq, which: "arr" })} className={`chip justify-self-start text-sm ${tone(d.arrDelay)} hover:ring-2 hover:ring-indigo-300`}>
-            {signed(d.arrDelay)} · why?
-          </button>
-        </div>
-        <div className="text-xs text-slate-500">
-          {d.arrStatus === "history"
-            ? `No report yet for this run. Estimate = median of ${p.historyRuns} real past runs.`
-            : p.lastReport
-              ? `Last real update: ${lastName}, ${updated}, ${p.lastReport.source === "station_master" ? "station staff" : "live feed"}.`
-              : "No real report yet. Times follow the timetable."}
-          {stale && <span className="ml-1 font-semibold text-amber-700"> No fresh data for 45+ min; treat this as an estimate.</span>}
-        </div>
-        {msg && <p className="text-sm text-indigo-700">{msg}</p>}
-      </div>
+              <h2 className="sr-only">{d.name}</h2>
+              <div className="arrival-times mt-4">
+                <div className="sched"><small>Scheduled</small><div className="clock">{fmt(destSched)}</div></div>
+                <div className="expected"><small>{destReal ? "Actual" : "Expected"}</small><div className="clock">{fmt(destExp)}</div></div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className={`late-big ${(destDelay ?? 0) <= 0 ? "good" : ""}`}>{destDelay === null ? "No estimate" : destDelay > 0 ? `${destDelay} min late` : destDelay < 0 ? `${-destDelay} min early` : "On time"}</span>
+                {d.range && <span className="subline">Usually {fmt(d.range.low)} to {fmt(d.range.high)}</span>}
+              </div>
+              <p className="subline mt-2">
+                Source: {destStatus === "reported" ? `station staff at ${d.name}` : destStatus === "feed" ? `live feed at ${d.name}` : destStatus === "history" ? `median of ${d.range?.samples ?? p.historyRuns} real past runs` : p.lastReport && lastName ? `estimate from the last real update at ${lastName}` : "timetable"}
+              </p>
+              <button
+                className={`${saved ? "btn-ghost" : "btn-primary"} mt-3 w-full`}
+                disabled={saved || pending}
+                onClick={() => start(async () => { const r = await saveTrip(p.runId, dest); setMsg(r?.error ?? "Saved. You'll get an alert when this time moves."); })}
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20h4" /></svg>
+                {saved ? "Watching this journey" : "Get delay alerts"}
+              </button>
+              {msg && <p className="mt-2 text-sm text-indigo-700" role="status">{msg}</p>}
+            </div>
+          </section>
 
-      <div className="card">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-semibold">Stop by stop</h2>
-          <Link href={`/insights/${p.train.number}`} className="text-xs text-indigo-700 underline">Where this train usually loses time</Link>
-        </div>
-        <ol className="relative space-y-0">
-          {p.results.map((r, i) => {
-            const isDest = r.seq === dest;
-            const st = r.arrStatus ?? r.depStatus;
-            const real = st === "reported" || st === "feed";
-            return (
-              <li key={r.seq} className={`grid grid-cols-[1.25rem_1fr_auto] gap-2 py-2 ${isDest ? "rounded-lg bg-indigo-50 px-1" : ""}`}>
-                <span className={`mt-1 h-3 w-3 rounded-full ${real ? "bg-indigo-600" : "border-2 border-slate-300 bg-white"}`} />
-                <div>
-                  <div className="text-sm font-medium">{r.name} <span className="text-xs text-slate-400">{r.code}{r.platform ? ` · PF ${r.platform}` : ""}</span></div>
-                  <div className="text-xs text-slate-500">
-                    {r.schedArr !== null && <>arr {fmt(r.schedArr)} → {fmt(r.expArr)} </>}
-                    {r.schedDep !== null && <>· dep {fmt(r.schedDep)} → {fmt(r.expDep)}</>}
-                    <span className="ml-1 text-slate-400">{st ? statusText[st] : ""}</span>
-                    {p.predictions.filter((x) => x.seq === r.seq && x.kind === "arr" && x.predicted).map((x) => (
-                      <span key={x.actual} className="ml-1 text-slate-500">· we predicted {clock(x.predicted!)}, actual {clock(x.actual)}</span>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  {i > 0 && <button onClick={() => setOpen({ seq: r.seq, which: "arr" })} className={`chip ${tone(r.arrDelay)}`}>{signed(r.arrDelay)}</button>}
-                  {i === 0 && <button onClick={() => setOpen({ seq: r.seq, which: "dep" })} className={`chip ${tone(r.depDelay)}`}>{signed(r.depDelay)}</button>}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-
-      {bt.railsamay && bt.carry_forward && (
-        <p className="text-xs text-slate-500">
-          Accuracy check: built from {bt.railsamay.trainRuns ?? "?"} earlier real runs, tested on {bt.railsamay.runs} later ones. RailSamay&apos;s error at the destination averages {bt.railsamay.mae} min ({bt.railsamay.within10 ?? "?"}% within 10 min), against {bt.carry_forward.mae} min ({bt.carry_forward.within10 ?? "?"}%) for simply carrying the current delay forward.
-        </p>
-      )}
-
-      {open && openHalt && (
-        <div className="fixed inset-0 z-30 flex items-end bg-slate-900/40 sm:items-center sm:justify-center" onClick={() => setOpen(null)}>
-          <div className="w-full max-w-md rounded-t-2xl bg-white p-5 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="label">Why late at {openHalt.name}?</div>
-            <div className="mt-1 text-2xl font-bold">{signed(open.which === "arr" ? openHalt.arrDelay : openHalt.depDelay)}</div>
-            <ul className="mt-3 space-y-2">
-              {parts.length === 0 && <li className="text-sm text-slate-500">No delay here.</li>}
+          <section className="panel why-panel" id="why-panel" ref={whyRef} aria-live="polite" aria-label="Why is it late">
+            <div className="why">
+              <h3>{(whyDelay ?? 0) > 0 ? `Why is it late at ${w.name}?` : `Why this time at ${w.name}?`}</h3>
+              <p className="lead">How the {isReal(whyWhich === "arr" ? w.arrStatus : w.depStatus) ? "real" : "expected"} {whyWhich === "arr" ? "arrival" : "departure"} delay adds up.</p>
+              {parts.length === 0 && <p className="subline">No delay here.</p>}
               {parts.map((x, i) => (
-                <li key={i} className={`border-l-4 pl-3 ${kindStyle[x.kind]}`}>
-                  <div className="flex justify-between text-sm font-medium"><span>{x.label}</span><span>{x.minutes > 0 ? "+" : ""}{x.minutes} min</span></div>
-                  <div className="text-xs text-slate-500">
-                    {x.reason} · {x.kind === "reported" ? "reported by station staff" : x.kind === "feed" ? "real time from live feed" : "estimate from real running times"}
-                  </div>
-                </li>
+                <div key={i} className="cause">
+                  <div className="cause-name">{x.label}</div>
+                  <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
+                  <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
+                  <div className="cause-desc">{x.reason} · {x.kind === "reported" ? "reported by station staff" : x.kind === "feed" ? "real time from the live feed" : "estimate from real running times"}</div>
+                </div>
               ))}
-            </ul>
-            <p className="mt-3 text-xs text-slate-500">Solid line: confirmed by station staff. Blue: real observed time, cause not reported. Dashed: estimate. The parts always add up to the total.</p>
-            <button onClick={() => setOpen(null)} className="btn-ghost mt-4 w-full">Close</button>
-          </div>
-        </div>
-      )}
+              <div className="total"><span>Net delay</span><strong className={(whyDelay ?? 0) <= 0 ? "text-emerald-800" : ""}>{signed(whyDelay)}</strong></div>
+              <p className="subline">Every part comes from a real report or a real running time, and the parts add up to the total. A reason appears only when station staff gave one.</p>
+              {bt.railsamay && bt.carry_forward && (
+                <p className="subline mt-2">
+                  Accuracy check: built from {bt.railsamay.trainRuns ?? "?"} earlier real runs, tested on {bt.railsamay.runs} later ones. Average error at the destination {bt.railsamay.mae} min ({bt.railsamay.within10 ?? "?"}% within 10 min), against {bt.carry_forward.mae} min for carrying the current delay forward.
+                </p>
+              )}
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

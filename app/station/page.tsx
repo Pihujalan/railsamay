@@ -48,19 +48,36 @@ export default async function Station({ searchParams }: { searchParams: Promise<
     });
   }
   rows.sort((a, b) => a.sortKey - b.sortKey);
+
+  // Report history: staff entries at this station, newest first (append-only, corrections point at what they replace).
+  const { data: stationStops } = await sb.from("train_stops").select("train, seq").eq("station", station);
+  const { data: evs } = await sb.from("run_events").select("id, run_id, seq, kind, actual_at, reason, note, entered_at, replaces, train_runs(train, kind)").eq("source", "station_master").order("entered_at", { ascending: false }).limit(200);
+  const here = new Set((stationStops ?? []).map((s) => `${s.train}:${s.seq}`));
+  const ist = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour12: false, ...o });
+  const history = (evs ?? []).filter((e: any) => here.has(`${e.train_runs?.train}:${e.seq}`)).slice(0, 12).map((e: any) => ({
+    id: e.id, when: ist(e.entered_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), train: e.train_runs?.train ?? "",
+    kind: e.kind, at: ist(e.actual_at, { hour: "2-digit", minute: "2-digit" }), reason: e.reason, note: e.note, corrected: e.replaces !== null, replay: e.train_runs?.kind === "replay",
+  }));
+  const stationName = options.find(([c]) => c === station)?.[1];
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-bold">Today at</h1>
-        <form className="flex gap-2">
-          <select name="at" defaultValue={station} className="input w-auto font-semibold">
-            {options.map(([c, n]) => <option key={c} value={c}>{n} ({c})</option>)}
-          </select>
-          <button className="btn-ghost">Go</button>
+    <div className="space-y-5">
+      <div className="intro flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1>Station desk</h1>
+          <p>Record a real arrival or departure at {stationName} and see how it moves every later station.</p>
+        </div>
+        <form className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1">
+            <span className="label">{wide ? "Any station" : options.length > 1 ? "Your stations" : "Your station"}</span>
+            <select name="at" defaultValue={station} className="input w-auto font-bold">
+              {options.map(([c, n]) => <option key={c} value={c}>{n} ({c})</option>)}
+            </select>
+          </label>
+          {options.length > 1 && <button className="btn-ghost">Open</button>}
         </form>
-        <span className="text-xs text-slate-500">{wide ? `${profile.role}: all stations` : `${options.length} assigned station${options.length > 1 ? "s" : ""}`}</span>
       </div>
-      <StationDesk rows={rows} reasons={[...REASONS]} />
+      <StationDesk key={station} rows={rows} reasons={[...REASONS]} history={history} />
     </div>
   );
 }

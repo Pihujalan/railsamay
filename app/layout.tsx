@@ -2,10 +2,14 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { signOut } from "./actions";
+import NavLink from "@/components/NavLink";
 import { currentUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "RailSamay", description: "When your train arrives, and why it is late", manifest: "/manifest.json", icons: "/icon.svg" };
-export const viewport: Viewport = { themeColor: "#4f46e5", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#173d3b", width: "device-width", initialScale: 1 };
+
+const roleName: Record<string, string> = { passenger: "Passenger", station_master: "Station master", supervisor: "Supervisor", admin: "Admin" };
+const roleShort: Record<string, string> = { passenger: "P", station_master: "SM", supervisor: "SV", admin: "A" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { sb, user, profile } = await currentUser();
@@ -14,40 +18,49 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
     unread = count ?? 0;
   }
-  const staff = profile && ["station_master", "supervisor", "admin"].includes(profile.role);
+  const role = profile?.role ?? "passenger";
+  const staff = ["station_master", "supervisor", "admin"].includes(role);
   return (
     <html lang="en">
       <body>
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-          <nav className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 text-sm">
-            <Link href={user ? "/trains" : "/"} className="flex items-center gap-2 font-bold text-indigo-700">
-              <img src="/icon.svg" alt="" className="h-6 w-6" /> RailSamay
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-2">Skip to content</a>
+        <header className="topbar">
+          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-0 px-4 pt-2 sm:px-6 md:h-[71px] md:flex-nowrap md:pt-0">
+            <Link href={user ? "/trains" : "/"} className="brand" aria-label="RailSamay home">
+              <span className="logo" aria-hidden="true" />
+              <strong>Rail<span>Samay</span></strong>
             </Link>
-            <div className="ml-auto flex items-center gap-3">
-              {user && <Link href="/trains" className="hover:text-indigo-700">Trains</Link>}
-              {staff && <Link href="/station" className="hover:text-indigo-700">Station</Link>}
-              {profile?.role === "admin" && <Link href="/admin" className="hover:text-indigo-700">Admin</Link>}
+            {user && (
+              <nav aria-label="Main" className="order-3 flex w-full gap-6 overflow-x-auto md:order-none md:w-auto md:self-stretch">
+                <NavLink href="/trains">Track a train</NavLink>
+                <NavLink href="/board">Station board</NavLink>
+                <NavLink href="/alerts">My journeys</NavLink>
+                {staff && <NavLink href="/station">Station desk</NavLink>}
+                {role === "admin" && <NavLink href="/admin">Admin</NavLink>}
+              </nav>
+            )}
+            <div className="ml-auto flex items-center gap-2">
               {user && (
-                <Link href="/alerts" className="relative hover:text-indigo-700" aria-label="Alerts">
-                  🔔{unread > 0 && <span className="absolute -right-2 -top-1 rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">{unread}</span>}
+                <Link href="/alerts" className="iconbtn" aria-label={unread ? `Alerts, ${unread} unread` : "Alerts"}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20h4" /></svg>
+                  {unread > 0 && <span className="badge-count">{unread > 9 ? "9+" : unread}</span>}
                 </Link>
               )}
               {user ? (
-                <form action={signOut}><button className="text-slate-500 hover:text-slate-800">Sign out</button></form>
+                <>
+                  <span className="rolepill" title={profile?.email ?? ""}><i aria-hidden="true">{roleShort[role]}</i><span className="hidden sm:inline">{roleName[role]}</span><span className="sr-only sm:hidden">{roleName[role]}</span></span>
+                  <form action={signOut}><button className="btn-ghost">Sign out</button></form>
+                </>
               ) : (
                 <Link href="/login" className="btn-primary">Sign in</Link>
               )}
             </div>
-          </nav>
-          {profile && profile.role !== "passenger" && (
-            <div className="bg-indigo-50 py-1 text-center text-xs text-indigo-800">
-              Signed in as {profile.display_name} · {profile.role.replace("_", " ")}
-            </div>
-          )}
+          </div>
         </header>
-        <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
-        <footer className="mx-auto max-w-3xl px-4 pb-10 text-xs text-slate-500">
-          Real timetables and observed times from the RailRadar API (crowd-sourced GPS, not official Indian Railways data). Reasons come only from station staff. <Link href="/how-it-works" className="underline">How it works</Link>
+        <main id="main" className="mx-auto max-w-[1240px] px-4 py-7 sm:px-6">{children}</main>
+        <footer className="mx-auto flex max-w-[1240px] flex-col justify-between gap-2 border-t border-slate-200 px-4 py-4 text-xs text-slate-600 sm:flex-row sm:px-6">
+          <span>RailSamay · Times in IST, 24-hour clock</span>
+          <span>Timetables and observed times from the RailRadar API (crowd-sourced GPS, not official Indian Railways data). Reasons come only from station staff. <Link href="/how-it-works" className="underline">How it works</Link></span>
         </footer>
       </body>
     </html>

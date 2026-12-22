@@ -1,47 +1,72 @@
 import Link from "next/link";
 import PushToggle from "@/components/PushToggle";
 import { markRead, removeTrip } from "../actions";
+import { fmt } from "@/lib/cascade";
+import { loadRun } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function Alerts() {
+export default async function MyJourneys() {
   const { sb, user } = await currentUser();
   const [{ data: notes }, { data: trips }] = await Promise.all([
     sb.from("notifications").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(50),
-    sb.from("saved_trips").select("id, run_id, dest_seq, train_runs(train, run_date, kind)").eq("user_id", user!.id),
+    sb.from("saved_trips").select("id, run_id, dest_seq, train_runs(train, run_date, kind, trains(name))").eq("user_id", user!.id),
   ]);
-  const t = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const watched = await Promise.all(
+    (trips ?? []).map(async (tr: any) => {
+      const b = await loadRun(sb, tr.run_id);
+      const h = b?.results.find((x) => x.seq === tr.dest_seq);
+      return { tr, h };
+    }),
+  );
+  const t = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
   return (
-    <div className="space-y-6">
-      <section className="card space-y-2">
-        <h2 className="font-semibold">Phone alerts</h2>
-        <PushToggle publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
-        <p className="text-xs text-slate-500">On iPhone, add RailSamay to your Home Screen first (Share, Add to Home Screen), then turn alerts on. Every alert also appears below.</p>
-      </section>
-      <section className="card space-y-2">
-        <h2 className="font-semibold">Saved trips</h2>
-        {(trips ?? []).length === 0 && <p className="text-sm text-slate-500">Open a train and tap Save + alerts.</p>}
-        {(trips ?? []).map((tr: any) => (
-          <div key={tr.id} className="flex items-center justify-between text-sm">
-            <Link href={`/run/${tr.run_id}?stop=${tr.dest_seq}`} className="text-indigo-700 underline">{tr.train_runs?.train} · {tr.train_runs?.kind === "replay" ? "replay" : tr.train_runs?.run_date} · halt {tr.dest_seq}</Link>
-            <form action={removeTrip.bind(null, tr.id)}><button className="text-xs text-slate-500 underline">Remove</button></form>
-          </div>
-        ))}
-      </section>
-      <section className="card space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Alerts</h2>
-          <form action={markRead}><button className="text-xs text-indigo-700 underline">Mark all read</button></form>
+    <div className="space-y-5">
+      <div className="intro"><h1>My journeys</h1><p>Trains you are watching, and every alert we have sent you.</p></div>
+      <div className="workspace">
+        <div className="space-y-4">
+          <section className="panel workpanel" aria-labelledby="w-h">
+            <h3 id="w-h">Watched journeys</h3>
+            {watched.length === 0 && (
+              <div className="py-6 text-center">
+                <p className="subline">No watched journeys yet. Open a train and tap Get delay alerts.</p>
+                <Link href="/trains" className="btn-primary mt-3">Track a train</Link>
+              </div>
+            )}
+            {watched.map(({ tr, h }) => (
+              <div key={tr.id} className="row-item">
+                <div>
+                  <b>{tr.train_runs?.train} · {tr.train_runs?.trains?.name}</b>
+                  <div className="subline">{h?.name ?? `Stop ${tr.dest_seq}`} · {tr.train_runs?.kind === "replay" ? "replay" : tr.train_runs?.run_date} · expected {fmt(h?.expArr ?? null)}{h?.arrDelay ? ` (${h.arrDelay > 0 ? "+" : ""}${h.arrDelay} min)` : ""}</div>
+                </div>
+                <div className="flex gap-2">
+                  <Link href={`/run/${tr.run_id}?stop=${tr.dest_seq}`} className="btn-ghost">View</Link>
+                  <form action={removeTrip.bind(null, tr.id)}><button className="btn-ghost" aria-label={`Stop watching ${tr.train_runs?.train}`}>Remove</button></form>
+                </div>
+              </div>
+            ))}
+          </section>
+          <section className="panel workpanel space-y-2" aria-labelledby="p-h">
+            <h3 id="p-h">Phone alerts</h3>
+            <PushToggle publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+            <p className="subline">On iPhone, add RailSamay to your Home Screen first (Share, then Add to Home Screen), then turn alerts on. Every alert also appears here.</p>
+          </section>
         </div>
-        {(notes ?? []).length === 0 && <p className="text-sm text-slate-500">No alerts yet. You get one when your stop&apos;s expected time moves by 5 min or more, a reason is reported, or the train is 2 halts away.</p>}
-        {(notes ?? []).map((n) => (
-          <div key={n.id} className={`rounded-lg p-2 text-sm ${n.read_at ? "" : "bg-indigo-50"}`}>
-            <div className="font-medium">{n.title} <span className="text-xs text-slate-500">{t(n.created_at)}</span></div>
-            <div>{n.body}</div>
+        <section className="panel workpanel" aria-labelledby="a-h">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 id="a-h" className="!mb-0">Alerts</h3>
+            {(notes ?? []).some((n) => !n.read_at) && <form action={markRead}><button className="btn-ghost">Mark all read</button></form>}
           </div>
-        ))}
-      </section>
+          {(notes ?? []).length === 0 && <p className="subline">No alerts yet. You get one when your stop&apos;s expected time moves by 5 min or more, a reason is reported, or the train is 2 stops away.</p>}
+          {(notes ?? []).map((n) => (
+            <div key={n.id} className={`row-item block ${n.read_at ? "" : "-mx-2 rounded-md bg-indigo-50 px-2"}`}>
+              <div className="flex justify-between gap-2"><b>{n.title}</b><span className="subline whitespace-nowrap">{t(n.created_at)}</span></div>
+              <p className="subline">{n.body}</p>
+            </div>
+          ))}
+        </section>
+      </div>
     </div>
   );
 }
