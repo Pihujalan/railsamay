@@ -13,7 +13,7 @@ export default function AuthForm({ action, mode, next }: { action: (s: unknown, 
         <label className="flex flex-col gap-1"><span className="text-sm font-bold">Your name</span><input name="name" className="input" autoComplete="name" /></label>
       )}
       <label className="flex flex-col gap-1"><span className="text-sm font-bold">Email</span><input name="email" type="email" required className="input" autoComplete="email" /></label>
-      <label className="flex flex-col gap-1"><span className="text-sm font-bold">Password</span><input name="password" type="password" required minLength={8} className="input" autoComplete={mode === "in" ? "current-password" : "new-password"} />{mode === "up" && <span className="subline">At least 8 characters</span>}</label>
+      <label className="flex flex-col gap-1"><span className="text-sm font-bold">Password</span><input name="password" type="password" required minLength={mode === "up" ? 8 : undefined} className="input" autoComplete={mode === "in" ? "current-password" : "new-password"} />{mode === "up" && <span className="subline">At least 8 characters</span>}</label>
       <input type="hidden" name="next" value={next ?? ""} />
       {state?.error && <p className="text-sm font-bold text-rose-700" role="alert">{state.error}</p>}
       <button className="btn-primary w-full" disabled={pending}>{pending ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</button>
