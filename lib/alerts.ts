@@ -52,17 +52,20 @@ export async function fanOut(runId: string) {
   return { sent, nowMin: nowMinutes(bundle.run.run_date) };
 }
 
-async function push(userId: string, title: string, body: string, url: string) {
+export async function push(userId: string, title: string, body: string, url: string): Promise<number> {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
-  if (!pub || !priv) return; // push not set up yet: the in-app bell still has the alert
+  if (!pub || !priv) return 0; // push not set up yet: the in-app bell still has the alert
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:railsamay@example.com", pub, priv);
   const db = adminClient();
   const { data: subs } = await db.from("push_subscriptions").select("*").eq("user_id", userId);
+  let delivered = 0;
   for (const s of subs ?? []) {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, url }));
+      delivered++;
     } catch (e: any) {
       if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subscriptions").delete().eq("id", s.id);
     }
   }
+  return delivered;
 }

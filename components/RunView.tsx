@@ -1,5 +1,5 @@
 "use client";
-import { likelyFactors, type Weather } from "@/lib/factors";
+import { likelyFactors, partEvidence, type Weather } from "@/lib/factors";
 import JourneyTrack from "./JourneyTrack";
 import { delayText, summarize } from "@/lib/summary";
 import Link from "next/link";
@@ -72,6 +72,8 @@ export default function RunView(p: Props) {
     [p.results, w.seq, p.history, p.stretch, p.originReason, p.weather, p.historyRuns],
   );
   const maxPart = Math.max(1, ...parts.map((x) => Math.abs(x.minutes)));
+  // Stations up to the one asked about that have weather data for the train's time there.
+  const wxChecked = p.results.filter((r) => r.seq <= w.seq && p.weather?.[r.seq]).length;
 
   const realHalts = p.results.filter((r) => isReal(r.arrStatus) || isReal(r.depStatus));
   const lastReal = realHalts.at(-1);
@@ -243,7 +245,7 @@ export default function RunView(p: Props) {
                     <div className="cause-name">{x.label}</div>
                     <div className={`cause-min ${x.minutes < 0 ? "recover" : ""}`}>{mins(x.minutes)}</div>
                     <div className="track"><i className={x.kind === "expected" ? "est" : x.minutes < 0 ? "rec" : ""} style={{ width: `${(Math.abs(x.minutes) / maxPart) * 100}%` }} /></div>
-                    <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "feed" ? "Real time from the live feed" : x.reason}{x.kind === "reported" ? " · reported by station staff" : ""}</div>
+                    <div className="cause-desc">{whyHistory && x.kind === "expected" ? (x.minutes < 0 ? "Usually made up on past runs" : "Usually lost on past runs") : x.kind === "feed" ? `Live feed${((e) => (e ? ` · ${e}` : ""))(partEvidence(x.label, x.minutes, p.results, p.history))}` : x.reason}{x.kind === "reported" ? " · reported by station staff" : ""}</div>
                   </div>
                 );
                 const small = parts.filter((x) => !big(x));
@@ -265,11 +267,14 @@ export default function RunView(p: Props) {
                   <b>No reason reported yet.</b> Only station staff can confirm a cause{whyHistory ? `, and this train has no real update yet, so this is its usual delay from ${p.historyRuns} past runs` : ""}.
                 </p>
               )}
-              {factors.length > 0 && (
+              {(factors.length > 0 || wxChecked > 0) && (
                 <div className="factors" aria-label="Likely factors, not confirmed">
                   <h4>Likely factors <span>not confirmed</span></h4>
                   <ul>
                     {factors.map((f, i) => <li key={i}>{f.text} <small>{f.source}</small></li>)}
+                    {wxChecked > 0 && !factors.some((f) => f.source.startsWith("Open-Meteo")) && (
+                      <li>Weather checked at {wxChecked} stations around the expected times: no fog, rain or storm, so weather is unlikely to be a cause. <small>Open-Meteo weather data</small></li>
+                    )}
                   </ul>
                   <p className="subline">From past runs, the timetable and weather data. Not a reported cause, and not added to the total.</p>
                 </div>

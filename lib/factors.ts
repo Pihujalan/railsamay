@@ -44,3 +44,29 @@ export function likelyFactors(o: {
   }
   return out.sort((x, y) => y.weight - x.weight).slice(0, 4).map(({ weight: _w, ...f }) => f);
 }
+
+// One line of evidence for a live-feed part of the breakdown, so a delay with no reported cause
+// still says whether it is normal for that stretch. Uses the median arrival delay at each halt
+// over real past runs; never states a cause.
+export function partEvidence(label: string, minutes: number, results: HaltResult[], history: HaltStats): string | null {
+  const at = label.match(/^At (.+)$/);
+  if (at) {
+    if (minutes >= 2) return `Stopped about ${minutes} min longer than the timetable allows`;
+    if (minutes <= -2) return `Left ${-minutes} min sooner than the timetable, making up time`;
+    return null;
+  }
+  const span = label.match(/^(.+) to (.+)$/);
+  if (!span) return null;
+  const ia = results.findIndex((r) => r.name === span[1]);
+  const ib = results.findIndex((r) => r.name === span[2]);
+  if (ia < 0 || ib <= ia) return null;
+  const ha = ia === 0 ? { median: 0, samples: Infinity } : history[results[ia].seq];
+  const hb = history[results[ib].seq];
+  if (!ha || !hb || ha.samples < 10 || hb.samples < 10) return null;
+  const usual = hb.median - ha.median;
+  const usualText = usual >= 1 ? `usually loses about ${usual} min here` : usual <= -1 ? `usually makes up about ${-usual} min here` : "usually keeps time here";
+  const diff = minutes - usual;
+  if (Math.abs(diff) <= 3) return `Normal for this stretch: it ${usualText}`;
+  if (diff > 3) return `${diff} min worse than usual: it ${usualText}`;
+  return `${-diff} min better than usual: it ${usualText}`;
+}
