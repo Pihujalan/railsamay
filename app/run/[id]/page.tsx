@@ -35,8 +35,10 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       label="Passenger"
       steps={[
         { target: "journey", text: "This is the train on its way. Real times from a past run of 12015." },
-        { target: "arrival", text: "Your stop, Kishangarh: the planned time and the time it will really reach." },
+        { target: "arrival", text: "Pick your stop here. You see the planned time and the time it will really reach." },
+        { target: "timetable", text: "Every station. Tap any delay to see why at that station." },
         { target: "why", text: "Each step that made it late or early, biggest first, with the likely cause." },
+        { target: "factors", text: "Tap Likely factors for the evidence: weather, slow stretches and spare minutes." },
         { target: "alert-btn", text: "Watch a journey and you get an alert whenever its time changes." },
       ]}
       finish={<form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><SubmitButton className="btn-primary">Be the station master</SubmitButton></form>}
@@ -48,9 +50,8 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         { target: "bell", text: "The bell has a new alert: the station master's change reached you." },
         { target: "arrival", text: "Your time at Kishangarh moved by itself. Nobody had to retype it." },
         { target: "why", text: "The reason the station master picked now shows here, marked as confirmed by staff." },
-        { target: "insights-link", text: "Next, see how this train usually runs." },
       ]}
-      finish={<Link href={`/insights/${b.train.number}?tour=4`} className="btn-primary">See usual delays</Link>}
+      finish={<Link href="/alerts?tour=3" className="btn-primary">Open My journeys</Link>}
     />
   ) : null;
   return (

@@ -241,7 +241,7 @@ export default function RunView(p: Props) {
                 );
               })()}
               {(factors.length > 0 || wxChecked > 0) && (
-                <details className="factors" aria-label="Likely factors, not confirmed">
+                <details className="factors" data-coach="factors" aria-label="Likely factors, not confirmed">
                   <summary><h4 className="inline">Likely factors <span>not confirmed</span></h4></summary>
                   <ul>
                     {factors.map((f, i) => <li key={i}>{f.text} <small>{f.source}</small></li>)}

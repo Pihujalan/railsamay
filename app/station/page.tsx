@@ -97,12 +97,13 @@ export default async function Station({ searchParams }: { searchParams: Promise<
         <Coach
           label="Station master"
           steps={[
-            { target: "train-list", text: "You are the station master at Jaipur. These are trains at your station." },
+            { target: "train-list", text: "You are the station master at Jaipur. These are the trains at your station." },
+            { target: "kind", text: "Pick Arrival or Departure. The time is already filled in for you." },
             { target: "time-card", text: "Tap Change time and set the departure to 11:15. Pick a reason if asked." },
             { target: "impact", text: "Before you save, see how every later station moves." },
-            { target: "confirm", text: "Press Confirm. Passengers further down the line get the new time at once." },
+            { target: "confirm", text: "Press Confirm. Passengers further down the line get the new time at once.", wait: { event: "railsamay:saved", hint: "Press Confirm to go on" } },
+            { target: "recent", text: "Every report is kept. A correction is added as a new entry, never edited." },
           ]}
-          waitFor={{ event: "railsamay:saved", hint: "Press Confirm to go on" }}
           finish={<form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><SubmitButton className="btn-primary">Back to the passenger</SubmitButton></form>}
         />
       )}

@@ -1,3 +1,4 @@
+import Coach from "@/components/Coach";
 import Link from "next/link";
 import PushToggle from "@/components/PushToggle";
 import { markRead, removeTrip } from "../actions";
@@ -8,7 +9,8 @@ import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function MyJourneys() {
+export default async function MyJourneys({ searchParams }: { searchParams: Promise<{ tour?: string }> }) {
+  const { tour } = await searchParams;
   const { sb, user } = await currentUser();
   const [{ data: notes }, { data: trips }] = await Promise.all([
     sb.from("notifications").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(50),
@@ -25,9 +27,20 @@ export default async function MyJourneys() {
   return (
     <div className="space-y-5">
       <div className="intro"><h1>My journeys</h1></div>
+      {tour === "3" && (
+        <Coach
+          label="My journeys"
+          steps={[
+            { target: "alert-list", text: "Each alert in plain words: the new time and the reason staff gave." },
+            { target: "watched", text: "The journeys you watch. Remove one any time." },
+            { target: "push", text: "Turn on phone alerts to get them even when the app is closed." },
+          ]}
+          finish={<Link href="/insights/12015?tour=4" className="btn-primary">See usual delays</Link>}
+        />
+      )}
       <div className="workspace">
         <div className="space-y-4">
-          <section className="panel workpanel" aria-labelledby="w-h">
+          <section className="panel workpanel" aria-labelledby="w-h" data-coach="watched">
             <h3 id="w-h">Watched journeys</h3>
             {watched.length === 0 && (
               <div className="py-6 text-center">
@@ -48,13 +61,13 @@ export default async function MyJourneys() {
               </div>
             ))}
           </section>
-          <section className="panel workpanel space-y-2" aria-labelledby="p-h">
+          <section className="panel workpanel space-y-2" aria-labelledby="p-h" data-coach="push">
             <h3 id="p-h">Phone alerts</h3>
             <PushToggle publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
             <p className="subline">iPhone: add to Home Screen first.</p>
           </section>
         </div>
-        <section className="panel workpanel" aria-labelledby="a-h">
+        <section className="panel workpanel" aria-labelledby="a-h" data-coach="alert-list">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 id="a-h" className="!mb-0">Alerts</h3>
             {(notes ?? []).some((n) => !n.read_at) && <form action={markRead}><SubmitButton className="btn-ghost">Mark all read</SubmitButton></form>}

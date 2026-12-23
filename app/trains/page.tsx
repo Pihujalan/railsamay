@@ -7,11 +7,12 @@ import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { delayText, summarize } from "@/lib/summary";
 import { currentUser } from "@/lib/supabase/server";
 import SubmitButton from "@/components/SubmitButton";
+import Coach from "@/components/Coach";
 
 export const dynamic = "force-dynamic";
 
-export default async function Trains({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q = "" } = await searchParams;
+export default async function Trains({ searchParams }: { searchParams: Promise<{ q?: string; tour?: string; run?: string }> }) {
+  const { q = "", tour, run: tourRun } = await searchParams;
   const { sb, user, profile } = await currentUser();
   await sb.rpc("ensure_runs");
   const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, status, owner, created_at, trains(name)").order("run_date", { ascending: false });
@@ -73,9 +74,20 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
           {profile?.demo && <form action={startTour}><SubmitButton className="btn-primary">Take the guided tour</SubmitButton></form>}
         </div>
       </div>
-      <TrackForm trains={formTrains} />
+      {tour === "0" && tourRun && /^[0-9a-f-]{36}$/.test(tourRun) && (
+        <Coach
+          label="Welcome"
+          steps={[
+            { target: "track-form", text: "Pick a train, a date and your stop, then press Track train." },
+            { target: "runs-today", text: "Every train running today. Search by number or station." },
+            { target: "replay-form", text: "Replay a real past day, so you can try the station desk any time." },
+          ]}
+          finish={<Link href={`/run/${tourRun}?stop=KSG&tour=1`} className="btn-primary">Open a train</Link>}
+        />
+      )}
+      <div data-coach="track-form"><TrackForm trains={formTrains} /></div>
 
-      <section className="panel workpanel">
+      <section className="panel workpanel" data-coach="runs-today">
         <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
           <h3 className="!mb-0">Runs today</h3>
           <form className="flex gap-2"><label htmlFor="q" className="sr-only">Search trains or stations</label><input id="q" name="q" defaultValue={q} placeholder="Search 12015, Jaipur" className="input w-56" /><button className="btn-ghost">Search</button></form>
@@ -89,7 +101,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         ))}
       </section>
 
-      <section className="panel workpanel space-y-3">
+      <section className="panel workpanel space-y-3" data-coach="replay-form">
         <h3>Replay a real past run</h3>
         <p className="text-sm text-slate-600">Replay a real day, then add a delay as staff.</p>
         <ReplayForm trains={(trains ?? []).map((t) => ({

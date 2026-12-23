@@ -120,7 +120,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
         <div className="my-3" />
 
         <div className="space-y-4">
-          <div role="group" aria-label="What are you reporting?" className="segmented">
+          <div role="group" aria-label="What are you reporting?" className="segmented" data-coach="kind">
             {row.schedArr !== null && <button type="button" aria-pressed={kind === "arr"} onClick={() => pickKind("arr")}>Arrival</button>}
             {row.schedDep !== null && <button type="button" aria-pressed={kind === "dep"} onClick={() => pickKind("dep")}>Departure</button>}
           </div>
@@ -204,7 +204,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
 
 function History({ items }: { items: HistoryItem[] }) {
   return (
-    <section className="panel workpanel" aria-labelledby="hist-h">
+    <section data-coach="recent" className="panel workpanel" aria-labelledby="hist-h">
       <h3 id="hist-h">Recent reports</h3>
       {items.length === 0 && <p className="subline">No staff reports here yet.</p>}
       {items.slice(0, 4).map((x) => (

@@ -45,13 +45,16 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
       {tour === "5" && (
         <Coach
           label="Station board"
-          steps={[{ target: "board", text: "Every train at one station today, like the screen on the platform. That's the tour." }]}
-          finish={<Link href="/trains" className="btn-primary">Start using it</Link>}
+          steps={[
+            { target: "board-pick", text: "Pick any station on these routes." },
+            { target: "board", text: "Every train at that station today, like the screen on the platform." },
+          ]}
+          finish={<Link href="/how-it-works?tour=6" className="btn-primary">How it works</Link>}
         />
       )}
       <div className="intro"><h1>Station board</h1><p>Trains at one station today.</p></div>
       <section className="panel workpanel" data-coach="board">
-        <form className="mb-4 flex flex-wrap items-end gap-3">
+        <form className="mb-4 flex flex-wrap items-end gap-3" data-coach="board-pick">
           <label className="flex min-w-[220px] flex-1 flex-col gap-1">
             <span className="label">Station</span>
             <select name="at" defaultValue={station} className="input font-bold">{options.map(([c, n]) => <option key={c} value={c}>{n} ({c})</option>)}</select>

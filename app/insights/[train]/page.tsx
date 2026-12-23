@@ -40,14 +40,16 @@ export default async function Insights({ params, searchParams }: { params: Promi
         <Coach
           label="Usual delays"
           steps={[
+            { target: "train-switch", text: "Switch to any of the six trains here." },
             { target: "bars", text: "Where this train usually loses time, from 28 days of real runs." },
+            { target: "station-delays", text: "Open this for the usual delay at each station and the worst runs." },
             { target: "accuracy", text: "We tested the estimates on runs the model never saw. This is how close they got." },
           ]}
           finish={<Link href="/board?tour=5" className="btn-primary">See the station board</Link>}
         />
       )}
       <div className="intro"><h1>{train} {t?.name}</h1><p>Where it usually loses time · {runs} real runs</p></div>
-      <nav className="flex flex-wrap gap-2" aria-label="Other trains">
+      <nav className="flex flex-wrap gap-2" aria-label="Other trains" data-coach="train-switch">
         {(allTrains ?? []).map((x: any) => <Link key={x.number} href={`/insights/${x.number}`} className={`status ${x.number === train ? "ok" : "plain"}`}>{x.number}</Link>)}
       </nav>
       {bars.length === 0 && <p className="card text-sm">No real history loaded yet.</p>}
@@ -63,7 +65,7 @@ export default async function Insights({ params, searchParams }: { params: Promi
         ))}
         {bars.length > 0 && <p className="text-xs text-slate-500">Red: usually loses time. Green: usually makes it up.</p>}
       </div>
-      <details className="card text-sm"><summary className="cursor-pointer font-semibold">Usual delay at each station</summary>
+      <details className="card text-sm" data-coach="station-delays"><summary className="cursor-pointer font-semibold">Usual delay at each station</summary>
       {(hs ?? []).length > 0 && (
         <div className="mt-2">
           {(hs ?? []).sort((a, b) => a.seq - b.seq).map((h) => (

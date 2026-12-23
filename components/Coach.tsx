@@ -4,25 +4,31 @@ import { useEffect, useState, type ReactNode } from "react";
 
 // A small guided tour: rings the real element on the page and explains it in one line.
 // Steps point at elements by their data-coach name. The last step shows `finish` (the way to the next screen).
-export type CoachStep = { target: string; text: string };
+export type CoachStep = { target?: string; text: string; wait?: { event: string; hint: string } };
 
-export default function Coach({ steps, label, finish, waitFor }: { steps: CoachStep[]; label: string; finish: ReactNode; waitFor?: { event: string; hint: string } }) {
+export default function Coach({ steps, label, finish }: { steps: CoachStep[]; label: string; finish: ReactNode }) {
   const [i, setI] = useState(0);
-  const [ready, setReady] = useState(!waitFor);
-  useEffect(() => {
-    if (!waitFor) return;
-    const on = () => setReady(true);
-    window.addEventListener(waitFor.event, on);
-    return () => window.removeEventListener(waitFor.event, on);
-  }, [waitFor]);
   const [open, setOpen] = useState(true);
   const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  const [seen, setSeen] = useState<string[]>([]);
   const router = useRouter();
   const pathname = usePathname();
+  // A step can wait for something the person does on the page (like pressing Confirm) before it moves on.
+  const events = steps.map((s) => s.wait?.event).filter(Boolean).join("|");
+  useEffect(() => {
+    if (!events) return;
+    const offs = events.split("|").map((e) => {
+      const on = () => setSeen((x) => (x.includes(e) ? x : [...x, e]));
+      window.addEventListener(e, on);
+      return () => window.removeEventListener(e, on);
+    });
+    return () => offs.forEach((f) => f());
+  }, [events]);
 
   useEffect(() => {
     if (!open) return;
-    const el = document.querySelector<HTMLElement>(`[data-coach="${steps[i]?.target}"]`);
+    const target = steps[i]?.target;
+    const el = target ? document.querySelector<HTMLElement>(`[data-coach="${target}"]`) : null;
     if (!el) { setBox(null); return; }
     // Tall areas start near the top; small ones sit in the middle, clear of the card at the bottom.
     el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.5 ? "start" : "center", behavior: "smooth" });
@@ -40,6 +46,8 @@ export default function Coach({ steps, label, finish, waitFor }: { steps: CoachS
 
   if (!open) return null;
   const last = i === steps.length - 1;
+  const wait = steps[i]?.wait;
+  const blocked = wait && !seen.includes(wait.event) ? <span className="text-sm font-semibold text-slate-600">{wait.hint}</span> : null;
   const end = () => { setOpen(false); router.replace(pathname); };
   return (
     <>
@@ -51,7 +59,7 @@ export default function Coach({ steps, label, finish, waitFor }: { steps: CoachS
           <button type="button" className="coach-skip" onClick={end}>End tour</button>
           <span className="flex-1" />
           {i > 0 && <button type="button" className="btn-ghost" onClick={() => setI(i - 1)}>Back</button>}
-          {last ? (ready ? finish : <span className="text-sm font-semibold text-slate-600">{waitFor?.hint}</span>) : <button type="button" className="btn-primary" onClick={() => setI(i + 1)}>Next</button>}
+          {blocked ?? (last ? finish : <button type="button" className="btn-primary" onClick={() => setI(i + 1)}>Next</button>)}
         </div>
       </div>
     </>

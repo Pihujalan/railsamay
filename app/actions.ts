@@ -191,5 +191,5 @@ export async function startTour() {
   const bundle = await loadRun(sb, run.id);
   const eta = bundle?.results.find((r) => r.seq === ksg)?.expArr ?? null;
   await sb.from("saved_trips").upsert({ user_id: auth.user.id, run_id: run.id, dest_seq: ksg, last_alerted_eta: eta }, { onConflict: "user_id,run_id,dest_seq" });
-  redirect(`/run/${run.id}?stop=KSG&tour=1`);
+  redirect(`/trains?tour=0&run=${run.id}`);
 }
