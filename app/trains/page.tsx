@@ -11,8 +11,9 @@ import Coach from "@/components/Coach";
 
 export const dynamic = "force-dynamic";
 
-export default async function Trains({ searchParams }: { searchParams: Promise<{ q?: string; tour?: string; run?: string }> }) {
-  const { q = "", tour, run: tourRun } = await searchParams;
+export default async function Trains({ searchParams }: { searchParams: Promise<{ tour?: string; run?: string }> }) {
+  const { tour, run: tourRun } = await searchParams;
+  const touring = tour === "0" && !!tourRun && /^[0-9a-f-]{36}$/.test(tourRun);
   const { sb, user, profile } = await currentUser();
   await sb.rpc("ensure_runs");
   const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, status, owner, created_at, trains(name)").order("run_date", { ascending: false });
@@ -22,13 +23,6 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
   for (const h of hist ?? []) (pastDates[h.train] ??= []).includes(h.run_date) || pastDates[h.train].push(h.run_date);
   const { data: trains } = await sb.from("trains").select("number, name, source");
   const { data: stops } = await sb.from("train_stops").select("train, seq, station, stations(name)").order("seq");
-  const ql = q.toLowerCase();
-  const match = (t: string) => {
-    if (!ql) return true;
-    const name = trains?.find((x) => x.number === t)?.name ?? "";
-    const st = (stops ?? []).filter((s: any) => s.train === t).map((s: any) => `${s.station} ${s.stations?.name}`).join(" ");
-    return `${t} ${name} ${st}`.toLowerCase().includes(ql);
-  };
   const allLive = (runs ?? []).filter((r: any) => r.kind === "live");
   const replays = (runs ?? []).filter((r: any) => r.kind === "replay").sort((a: any, b: any) => (b.created_at ?? "").localeCompare(a.created_at ?? "")).slice(0, 3);
   const cards = await Promise.all(
@@ -43,8 +37,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
     }),
   );
   // Yesterday's runs only when the feed or staff gave real times; the full real past runs are under Replay.
-  // The search only filters this list; the Track form above always offers every run.
-  const shownCards = cards.filter((c) => match(c.r.train) && (c.r.run_date === todayIST() || (c.sum?.realStops ?? 0) > 0));
+  const shownCards = cards.filter((c) => c.r.run_date === todayIST() || (c.sum?.realStops ?? 0) > 0);
   const staff = profile && ["station_master", "supervisor", "admin"].includes(profile.role);
   const formTrains = (trains ?? []).map((t) => ({
     number: t.number,
@@ -52,6 +45,9 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
     stops: (stops ?? []).filter((s: any) => s.train === t.number).map((s: any) => ({ seq: s.seq, name: s.stations?.name ?? s.station })),
     runs: cards.filter((c) => c.r.train === t.number).map((c) => ({ id: c.r.id as string, date: c.r.run_date as string })),
   }));
+  // On the tour, the form starts on the tour's replay (12015 to Gandhinagar Jaipur), so Track train opens it.
+  const tourReplay = touring ? (runs ?? []).find((r: any) => r.id === tourRun) : null;
+  if (tourReplay) formTrains.find((t) => t.number === tourReplay.train)?.runs.unshift({ id: tourReplay.id, date: tourReplay.replay_of ?? tourReplay.run_date, replay: true } as any);
   const status = (c: (typeof cards)[number]) => {
     if (c.sum) {
       const d = c.sum.delay;
@@ -74,26 +70,22 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
           {profile?.demo && <form action={startTour}><SubmitButton className="btn-primary">Take the guided tour</SubmitButton></form>}
         </div>
       </div>
-      {tour === "0" && tourRun && /^[0-9a-f-]{36}$/.test(tourRun) && (
+      {touring && (
         <Coach
           label="Welcome"
           steps={[
-            { target: "track-form", text: "Pick a train, a date and your stop here. Try it, then press Next." },
-            { target: "runs-today", text: "Every train running today. Search by number or station." },
+            { target: "runs-today", text: "Trains running now. You can open any of them from here." },
             { target: "replay-form", text: "Replay a real past day, so you can try the station desk any time." },
-            { target: "request", text: "Station staff ask for access here. An admin approves it." },
+            { target: "track-form", text: "Now track one: pick the train, date and your stop, then press Track train. For the tour, 12015 to Gandhinagar Jaipur on a real past day is picked.", act: true },
           ]}
-          finish={<Link href={`/run/${tourRun}?stop=GADJ&tour=1`} className="btn-primary">Open a train</Link>}
+          finish={<span className="text-sm font-semibold text-slate-600">Press Track train to go on</span>}
         />
       )}
-      <div data-coach="track-form"><TrackForm trains={formTrains} /></div>
+      <div data-coach="track-form"><TrackForm trains={formTrains} tourRun={tourReplay?.id} startStop={tourReplay ? "Gandhinagar Jaipur" : undefined} /></div>
 
       <section className="panel workpanel" data-coach="runs-today">
-        <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-          <h3 className="!mb-0">Runs today</h3>
-          <form className="flex gap-2"><label htmlFor="q" className="sr-only">Search trains or stations</label><input id="q" name="q" defaultValue={q} placeholder="Search 12015, Jaipur" className="input w-56" /><button className="btn-ghost">Search</button></form>
-        </div>
-        {shownCards.length === 0 && <p className="subline py-4">No train matches.</p>}
+        <h3>Or open a train running now</h3>
+        {shownCards.length === 0 && <p className="subline py-4">No trains running right now.</p>}
         {shownCards.map((c) => (
           <Link key={c.r.id} href={`/run/${c.r.id}`} className="row-item hover:bg-slate-50">
             <div><b>{c.r.train} · {c.r.trains?.name}</b><div className="subline">{c.sum ? c.sum.where : ""}{c.sum && c.sum.realStops > 0 ? " · live" : ""}{c.r.run_date === todayIST() ? "" : " · yesterday"}</div></div>
@@ -102,9 +94,9 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         ))}
       </section>
 
-      <section className="panel workpanel space-y-3" data-coach="replay-form">
-        <h3>Replay a real past run</h3>
-        <p className="text-sm text-slate-600">Replay a real day, then add a delay as staff.</p>
+      <details className="panel workpanel space-y-3" data-coach="replay-form" open={touring || undefined}>
+        <summary className="cursor-pointer font-bold">Replay a real past day</summary>
+        <p className="text-sm text-slate-600">Plays back a real recorded day, so you can add a delay as station staff any time.</p>
         <ReplayForm trains={(trains ?? []).map((t) => ({
           number: t.number, name: t.name,
           stops: (stops ?? []).filter((x: any) => x.train === t.number).map((x: any) => ({ seq: x.seq, name: x.stations?.name ?? x.station })),
@@ -116,8 +108,8 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
             <form action={resetReplays}><SubmitButton className="btn-ghost text-rose-700">Reset my replays</SubmitButton></form>
           </div>
         )}
-      </section>
-      {profile?.role === "passenger" && <p className="text-sm" data-coach="request"><Link href="/request-role" className="text-indigo-700 underline">Station staff? Request access</Link></p>}
+      </details>
+      {profile?.role === "passenger" && <p className="text-sm"><Link href="/request-role" className="text-indigo-700 underline">Station staff? Request access</Link></p>}
     </div>
   );
 }

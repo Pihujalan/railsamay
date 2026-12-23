@@ -2,18 +2,18 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type T = { number: string; name: string; stops: { seq: number; name: string }[]; runs: { id: string; date: string }[] };
+type T = { number: string; name: string; stops: { seq: number; name: string }[]; runs: { id: string; date: string; replay?: boolean }[] };
 
 // Train + journey date + destination, like a railway enquiry form. Opens that run at the chosen stop.
-export default function TrackForm({ trains }: { trains: T[] }) {
+export default function TrackForm({ trains, tourRun, startStop }: { trains: T[]; tourRun?: string; startStop?: string }) {
   const router = useRouter();
-  const [train, setTrain] = useState(trains[0]?.number ?? "");
+  const [train, setTrain] = useState(trains.find((x) => x.runs.some((r) => r.id === tourRun))?.number ?? trains[0]?.number ?? "");
   const t = trains.find((x) => x.number === train);
   const [run, setRun] = useState(t?.runs[0]?.id ?? "");
-  const [stop, setStop] = useState(t?.stops.at(-1)?.seq ?? 0);
+  const [stop, setStop] = useState(t?.stops.find((s) => s.name === startStop)?.seq ?? t?.stops.at(-1)?.seq ?? 0);
   if (!trains.length) return <p className="card subline">No trains loaded yet. An admin loads the real timetables.</p>;
   return (
-    <form className="search" onSubmit={(e) => { e.preventDefault(); if (run) router.push(`/run/${run}?stop=${stop}`); }}>
+    <form className="search" onSubmit={(e) => { e.preventDefault(); if (run) router.push(`/run/${run}?stop=${stop}${run === tourRun ? "&tour=1" : ""}`); }}>
       <div className="field">
         <label htmlFor="tf-train" className="label">Train number or name</label>
         <select id="tf-train" value={train} onChange={(e) => { const n = trains.find((x) => x.number === e.target.value)!; setTrain(n.number); setRun(n.runs[0]?.id ?? ""); setStop(n.stops.at(-1)?.seq ?? 0); }}>
@@ -23,7 +23,7 @@ export default function TrackForm({ trains }: { trains: T[] }) {
       <div className="field">
         <label htmlFor="tf-date" className="label">Journey date</label>
         <select id="tf-date" value={run} onChange={(e) => setRun(e.target.value)}>
-          {(t?.runs ?? []).map((r) => <option key={r.id} value={r.id}>{new Date(r.date + "T12:00:00+05:30").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</option>)}
+          {(t?.runs ?? []).map((r) => <option key={r.id} value={r.id}>{new Date(r.date + "T12:00:00+05:30").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}{r.replay ? " (replay)" : ""}</option>)}
           {!t?.runs.length && <option value="">No run today</option>}
         </select>
       </div>
