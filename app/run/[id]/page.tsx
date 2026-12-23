@@ -20,7 +20,8 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const { data: trips } = await sb.from("saved_trips").select("dest_seq").eq("run_id", id).eq("user_id", user!.id);
   const { data: bt } = await sb.from("backtest").select("*").eq("train", b.train.number);
   const { data: plog } = await sb.from("prediction_log").select("seq, kind, predicted_at, actual_at").eq("run_id", id);
-  const lastReport = [...b.reports].sort((x, y) => (x.enteredAt ?? "").localeCompare(y.enteredAt ?? "") || x.seq - y.seq || (x.kind === "dep" ? 1 : 0) - (y.kind === "dep" ? 1 : 0)).at(-1);
+  // The furthest point along the route that has a real time: the same rule the home page uses.
+  const lastReport = [...b.reports].sort((x, y) => x.seq - y.seq || (x.kind === "dep" ? 1 : 0) - (y.kind === "dep" ? 1 : 0)).at(-1);
   const r: any = b.run;
   const weather = await weatherAlong(b.results, b.coords, r.kind === "replay" ? r.replay_of : r.run_date);
   // Accept a stop number or a station code; ignore anything that isn't on this route.
