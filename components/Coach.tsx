@@ -9,12 +9,23 @@ export type CoachStep = { target?: string; text: string; wait?: { event: string;
 export default function Coach({ steps, label, finish }: { steps: CoachStep[]; label: string; finish: ReactNode }) {
   const [i, setI] = useState(0);
   const [open, setOpen] = useState(true);
+  const key = `coach:${label}:${steps.length}`;
   const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const [seen, setSeen] = useState<string[]>([]);
   const router = useRouter();
   const pathname = usePathname();
   // A step can wait for something the person does on the page (like pressing Confirm) before it moves on.
   const events = steps.map((s) => s.wait?.event).filter(Boolean).join("|");
+  // A save refreshes the page and can remount the tour; pick up where it was if that happened in the last minute.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+      if (saved && Date.now() - saved.at < 60000) { setI(Math.min(saved.i, steps.length - 1)); setSeen(saved.seen ?? []); }
+    } catch {}
+  }, [key, steps.length]);
+  useEffect(() => {
+    try { sessionStorage.setItem(key, JSON.stringify({ i, seen, at: Date.now() })); } catch {}
+  }, [key, i, seen]);
   useEffect(() => {
     if (!events) return;
     const offs = events.split("|").map((e) => {
