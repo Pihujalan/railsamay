@@ -76,8 +76,8 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
       frame = requestAnimationFrame(tick);
     };
     tick();
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const next = (delay: number) => { t = setTimeout(() => setI((x) => (x === i ? Math.min(x + 1, steps.length - 1) : x)), delay); };
+    // The timer is not cleared on re-render: tapping the lit part can refresh the page data, and the tour must still move on.
+    const next = (delay: number) => { setTimeout(() => setI((x) => (x === i ? Math.min(x + 1, steps.length - 1) : x)), delay); };
     const inLit = (n: EventTarget | null) => n instanceof Node && !!el?.contains(n);
     // On a look step, keep the visitor on the page: a link, submit or form inside the lit element moves the tour on instead.
     const onClick = (e: MouseEvent) => {
@@ -90,7 +90,7 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
     const onSubmit = (e: SubmitEvent) => { if (!step?.act && inLit(e.target)) { e.preventDefault(); e.stopPropagation(); next(0); } };
     window.addEventListener("click", onClick, true);
     window.addEventListener("submit", onSubmit, true);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("click", onClick, true); window.removeEventListener("submit", onSubmit, true); if (t) clearTimeout(t); };
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("click", onClick, true); window.removeEventListener("submit", onSubmit, true); };
   }, [i, open, step, steps.length]);
 
   // Esc always ends the tour.
