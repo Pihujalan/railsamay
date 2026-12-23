@@ -34,12 +34,12 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     <Coach
       label="Passenger"
       steps={[
-        { target: "arrival", text: "Pick your stop here. You see the expected time and the actual time, side by side." },
+        { target: "arrival", text: "Your stop is picked here. You see the expected time and the actual time, side by side." },
         { target: "difference", text: "Tap the difference to see what led to it.", act: true, advanceOnClick: true },
         { target: "why", text: "What led to it: each step that made it late or early, biggest first, with the likely cause." },
         { target: "journey", text: "Where the train is now. Real times from a past run of 12015." },
-        { target: "timetable", text: "Every station's expected and actual time. Tap any difference to see why there." },
-        { target: "factors", text: "Tap Likely factors for the evidence: weather, slow stretches and spare minutes." },
+        { target: "timetable", text: "Every station's expected and actual time. Each difference opens its own reason, like the one you just tapped." },
+        { target: "factors", text: "Your turn: tap Likely factors to see the evidence, like weather and usually slow stretches. Then press Next.", act: true },
         { target: "alert-btn", text: "Watch a journey and you get an alert whenever its time changes." },
       ]}
       finish={<form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><SubmitButton className="btn-primary">Be the station master</SubmitButton></form>}
