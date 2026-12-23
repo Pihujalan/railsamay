@@ -97,6 +97,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
     if (!data.ok) { setError(data.error ?? "Could not save."); return; }
     setOk("Saved. Later stations and passengers are updated.");
     setPreview(null); setReason(""); setNote(""); router.refresh();
+    window.dispatchEvent(new Event("railsamay:saved"));
   }
 
   const needsReason = preview?.check?.needsReason;
@@ -187,7 +188,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
             <>
               {preview.impact.map((x: any) => (
                 <div key={x.name} className="row-item">
-                  <div><b>{x.name}</b><div className="subline">{x.expArr}{x.change === 0 ? "" : ` · ${x.change > 0 ? "+" : "−"}${Math.abs(x.change)} min`}</div></div>
+                  <div><b>{x.name}</b><div className="subline">{x.expArr}{x.change === 0 ? "" : ` · ${Math.abs(x.change)} min ${x.change > 0 ? "later" : "earlier"}`}</div></div>
                   <span className={`status ${x.delay <= 5 ? "ok" : ""}`}>{x.delay > 0 ? `+${x.delay} min` : "On time"}</span>
                 </div>
               ))}

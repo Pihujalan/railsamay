@@ -6,8 +6,15 @@ import { useEffect, useState, type ReactNode } from "react";
 // Steps point at elements by their data-coach name. The last step shows `finish` (the way to the next screen).
 export type CoachStep = { target: string; text: string };
 
-export default function Coach({ steps, label, finish }: { steps: CoachStep[]; label: string; finish: ReactNode }) {
+export default function Coach({ steps, label, finish, waitFor }: { steps: CoachStep[]; label: string; finish: ReactNode; waitFor?: { event: string; hint: string } }) {
   const [i, setI] = useState(0);
+  const [ready, setReady] = useState(!waitFor);
+  useEffect(() => {
+    if (!waitFor) return;
+    const on = () => setReady(true);
+    window.addEventListener(waitFor.event, on);
+    return () => window.removeEventListener(waitFor.event, on);
+  }, [waitFor]);
   const [open, setOpen] = useState(true);
   const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const router = useRouter();
@@ -17,16 +24,18 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
     if (!open) return;
     const el = document.querySelector<HTMLElement>(`[data-coach="${steps[i]?.target}"]`);
     if (!el) { setBox(null); return; }
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-    const update = () => {
+    // Tall areas start near the top; small ones sit in the middle, clear of the card at the bottom.
+    el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.5 ? "start" : "center", behavior: "smooth" });
+    // Follow the element every frame, so the ring stays on it while the page scrolls or sticky parts move.
+    let frame = 0, prev = "";
+    const tick = () => {
       const r = el.getBoundingClientRect();
-      setBox({ top: r.top, left: r.left, width: r.width, height: r.height });
+      const key = `${r.top}|${r.left}|${r.width}|${r.height}`;
+      if (key !== prev) { prev = key; setBox({ top: r.top, left: r.left, width: r.width, height: r.height }); }
+      frame = requestAnimationFrame(tick);
     };
-    const t = setTimeout(update, 400);
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => { clearTimeout(t); window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };
+    tick();
+    return () => cancelAnimationFrame(frame);
   }, [i, open, steps]);
 
   if (!open) return null;
@@ -42,7 +51,7 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
           <button type="button" className="coach-skip" onClick={end}>End tour</button>
           <span className="flex-1" />
           {i > 0 && <button type="button" className="btn-ghost" onClick={() => setI(i - 1)}>Back</button>}
-          {last ? finish : <button type="button" className="btn-primary" onClick={() => setI(i + 1)}>Next</button>}
+          {last ? (ready ? finish : <span className="text-sm font-semibold text-slate-600">{waitFor?.hint}</span>) : <button type="button" className="btn-primary" onClick={() => setI(i + 1)}>Next</button>}
         </div>
       </div>
     </>

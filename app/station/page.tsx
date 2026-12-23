@@ -101,6 +101,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
             { target: "impact", text: "Before you save, see how every later station moves." },
             { target: "confirm", text: "Press Confirm. Passengers further down the line get the new time at once." },
           ]}
+          waitFor={{ event: "railsamay:saved", hint: "Press Confirm to go on" }}
           finish={<form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><button className="btn-primary">Back to the passenger</button></form>}
         />
       )}

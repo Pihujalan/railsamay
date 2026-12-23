@@ -35,7 +35,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         { target: "journey", text: "This is the train on its way. Real times from a past run of 12015." },
         { target: "arrival", text: "Your stop, Kishangarh: the planned time and the time it will really reach." },
         { target: "why", text: "Here is why it is late, split stop by stop. The biggest cause comes first." },
-        { target: "alert-btn", text: "Save the trip to get an alert when the time changes." },
+        { target: "alert-btn", text: "Watch a journey and you get an alert whenever its time changes." },
       ]}
       finish={<form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><button className="btn-primary">Be the station master</button></form>}
     />
