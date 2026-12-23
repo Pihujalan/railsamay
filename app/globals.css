@@ -274,7 +274,6 @@ details.factors[open] > summary h4 { margin-bottom: 6px; }
 /* Guided tour */
 .coach-ring { position: fixed; z-index: 2147483001; border: 3px solid #c46a2b; border-radius: 12px; pointer-events: none; }
 .coach-block { position: fixed; z-index: 2147483000; background: rgba(15, 35, 34, .32); cursor: not-allowed; }
-
 @keyframes coach-nudge { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
 .coach-nudge { animation: coach-nudge .25s ease 2; }
 [data-coach] { scroll-margin-top: 88px; scroll-margin-bottom: 190px; }

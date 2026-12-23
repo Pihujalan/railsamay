@@ -239,12 +239,6 @@ export function breakdown(results: HaltResult[], seq: number, which: "arr" | "de
   return merged.filter((p) => p.minutes !== 0).map(({ from: _f, to: _t, ...p }) => p);
 }
 
-// Rake link: when can the next train leave its origin, given this run's expected arrival there?
-export function rakeReady(arrivalAtTerminal: number | null, minTurnaround: number, offsetDays = 0): number | null {
-  if (arrivalAtTerminal === null) return null;
-  return arrivalAtTerminal + minTurnaround - offsetDays * 1440;
-}
-
 export const fmt = (m: number | null): string => {
   if (m === null) return "-";
   const v = ((Math.round(m) % 1440) + 1440) % 1440;
