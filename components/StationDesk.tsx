@@ -119,7 +119,7 @@ export default function StationDesk({ rows, reasons, history, initial, reviewer 
 
         <div className="my-3" />
 
-        <div className="space-y-4">
+        <div className="space-y-4" data-coach="desk-form">
           <div role="group" aria-label="What are you reporting?" className="segmented" data-coach="kind">
             {row.schedArr !== null && <button type="button" aria-pressed={kind === "arr"} onClick={() => pickKind("arr")}>Arrival</button>}
             {row.schedDep !== null && <button type="button" aria-pressed={kind === "dep"} onClick={() => pickKind("dep")}>Departure</button>}

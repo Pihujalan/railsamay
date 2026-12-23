@@ -78,7 +78,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         <Coach
           label="Welcome"
           steps={[
-            { target: "track-form", text: "Pick a train and your stop, then press Track train." },
+            { target: "track-form", text: "This is where you pick a train and your stop, then press Track train." },
             { target: "runs-today", text: "Every train running today. Search by number or station." },
             { target: "replay-form", text: "Replay a real past day, so you can try the station desk any time." },
             { target: "request", text: "Station staff ask for access here. An admin approves it." },

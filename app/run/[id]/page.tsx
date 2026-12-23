@@ -35,7 +35,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
       label="Passenger"
       steps={[
         { target: "arrival", text: "Pick your stop here. You see the expected time and the actual time, side by side." },
-        { target: "difference", text: "Tap the difference to see what led to it." },
+        { target: "difference", text: "Tap the difference to see what led to it.", act: true, advanceOnClick: true },
         { target: "why", text: "What led to it: each step that made it late or early, biggest first, with the likely cause." },
         { target: "journey", text: "Where the train is now. Real times from a past run of 12015." },
         { target: "timetable", text: "Every station's expected and actual time. Tap any difference to see why there." },

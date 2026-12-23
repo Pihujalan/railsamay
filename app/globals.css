@@ -272,7 +272,11 @@ details.factors[open] > summary h4 { margin-bottom: 6px; }
 .jt-scroll::-webkit-scrollbar { display: none; }
 
 /* Guided tour */
-.coach-ring { position: fixed; z-index: 60; border: 3px solid #c46a2b; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(15, 35, 34, .28); }
+.coach-ring { position: fixed; z-index: 60; border: 3px solid #c46a2b; border-radius: 12px; pointer-events: none; }
+.coach-block { position: fixed; z-index: 59; background: rgba(15, 35, 34, .32); cursor: not-allowed; }
+.coach-block.clear { background: transparent; }
+@keyframes coach-nudge { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
+.coach-nudge { animation: coach-nudge .25s ease 2; }
 [data-coach] { scroll-margin-top: 88px; scroll-margin-bottom: 190px; }
 .coach-card { position: fixed; z-index: 61; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 12px 32px rgba(0,0,0,.22); }
 .coach-card small { color: var(--muted, #5b6b6a); font-weight: 700; font-size: 12px; }
