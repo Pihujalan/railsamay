@@ -83,7 +83,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
             { target: "replay-form", text: "Replay a real past day, so you can try the station desk any time." },
             { target: "request", text: "Station staff ask for access here. An admin approves it." },
           ]}
-          finish={<Link href={`/run/${tourRun}?stop=KSG&tour=1`} className="btn-primary">Open a train</Link>}
+          finish={<Link href={`/run/${tourRun}?stop=GADJ&tour=1`} className="btn-primary">Open a train</Link>}
         />
       )}
       <div data-coach="track-form"><TrackForm trains={formTrains} /></div>

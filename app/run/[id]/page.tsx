@@ -34,7 +34,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     <Coach
       label="Passenger"
       steps={[
-        { target: "arrival", text: "Your stop, Kishangarh: the expected time and the actual time, side by side. Change the stop here." },
+        { target: "arrival", text: "Pick your stop here. You see the expected time and the actual time, side by side." },
         { target: "difference", text: "Tap the difference to see what led to it." },
         { target: "why", text: "What led to it: each step that made it late or early, biggest first, with the likely cause." },
         { target: "journey", text: "Where the train is now. Real times from a past run of 12015." },
