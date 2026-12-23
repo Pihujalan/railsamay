@@ -33,7 +33,7 @@ export default async function MyJourneys({ searchParams }: { searchParams: Promi
           steps={[
             { target: "alert-list", text: "Each alert in plain words: the new time and the reason staff gave." },
             { target: "watched", text: "The journeys you watch. Remove one any time." },
-            { target: "push", text: "Turn on phone alerts to get them even when the app is closed." },
+            { target: "push", text: "Phone alerts: when they are on, alerts reach you even with the app closed." },
           ]}
           finish={<Link href="/insights/12015?tour=4" className="btn-primary">See usual delays</Link>}
         />
