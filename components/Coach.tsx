@@ -31,6 +31,8 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
   useEffect(() => {
     const k = `coach:${window.location.pathname}${window.location.search}:${label}`;
     try {
+      // A new tour starts on Welcome: forget places saved by an earlier tour in this tab.
+      if (label === "Welcome") Object.keys(sessionStorage).forEach((x) => x.startsWith("coach:") && x !== k && sessionStorage.removeItem(x));
       const saved = JSON.parse(sessionStorage.getItem(k) ?? "null");
       if (saved) { setI(Math.min(saved.i ?? 0, steps.length - 1)); setSeen(saved.seen ?? []); }
     } catch {}
