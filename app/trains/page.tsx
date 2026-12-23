@@ -74,7 +74,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         <Coach
           label="Welcome"
           steps={[
-            { target: "runs-today", text: "Trains running now. You can open any of them from here." },
+            { target: "runs-today", text: "Today's trains, with where each one is now. You can open any of them from here." },
             { target: "replay-form", text: "Replay a real past day, so you can try the station desk any time." },
             { target: "track-form", text: "Now track one: pick the train, date and your stop, then press Track train. For the tour, 12015 to Gandhinagar Jaipur on a real past day is picked.", act: true },
           ]}
@@ -84,7 +84,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
       <div data-coach="track-form"><TrackForm trains={formTrains} tourRun={tourReplay?.id} startStop={tourReplay ? "Gandhinagar Jaipur" : undefined} /></div>
 
       <section className="panel workpanel" data-coach="runs-today">
-        <h3>Or open a train running now</h3>
+        <h3>Or open one of today's trains</h3>
         {shownCards.length === 0 && <p className="subline py-4">No trains running right now.</p>}
         {shownCards.map((c) => (
           <Link key={c.r.id} href={`/run/${c.r.id}`} className="row-item hover:bg-slate-50">
