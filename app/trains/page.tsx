@@ -74,9 +74,10 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         <Coach
           label="Welcome"
           steps={[
+            { target: "track-form", text: "This is how you track a train: pick the train, the date and the stop you're going to. On the tour, the lists hold only the tour train." },
             { target: "runs-today", text: "Today's trains, with where each one is now. You can open any of them from here." },
             { target: "replay-form", text: "Replay a real past day, so you can try the station desk any time." },
-            { target: "track-form", text: "Now track a train: pick your stop, then press Track train. For the tour, the train is 12015 on a real past day.", act: true },
+            { target: "track-form", text: "Your turn: pick your stop and press Track train. For the tour, the train is 12015 on a real past day.", act: true },
           ]}
           finish={<span className="text-sm font-semibold text-slate-600">Press Track train to go on</span>}
         />
@@ -105,7 +106,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         {replays.length > 0 && (
           <div className="space-y-1 text-sm">
             {replays.map((r: any) => <Link key={r.id} href={`/run/${r.id}`} className="block min-h-[44px] py-2 font-bold text-indigo-700 underline">{r.train} · {new Date(r.replay_of + "T12:00:00+05:30").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, started {new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}</Link>)}
-            <form action={resetReplays}><SubmitButton className="btn-ghost text-rose-700">Reset my replays</SubmitButton></form>
+            {!touring && <form action={resetReplays}><SubmitButton className="btn-ghost text-rose-700">Reset my replays</SubmitButton></form>}
           </div>
         )}
       </details>

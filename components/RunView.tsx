@@ -133,7 +133,7 @@ export default function RunView(p: Props) {
             results={p.results}
             nowMin={p.nowMin}
             destSeq={dest}
-            lastUpdate={p.lastReport && lastName ? `${p.lastReport.kind === "dep" ? "left" : "reached"} ${lastName}${p.lastReport.at != null ? ` at ${fmt(p.lastReport.at)}` : ""} (${p.lastReport.source === "station_master" ? "station staff" : "live feed"})` : null}
+            lastUpdate={p.lastReport && lastName ? `${p.lastReport.kind === "dep" ? "left" : "reached"} ${lastName}${p.lastReport.at != null ? ` at ${fmt(p.lastReport.at)}` : ""} (${p.lastReport.source === "station_master" ? "station staff" : p.run.kind === "replay" ? "recorded on the day" : "live feed"})` : null}
           /></div>
           <div className="panel-head">
             <h3>Journey timetable</h3>

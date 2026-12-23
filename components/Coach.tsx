@@ -10,8 +10,8 @@ import { createPortal } from "react-dom";
 export type CoachStep = { target?: string; text: string; act?: boolean; advanceOnClick?: boolean; wait?: { event: string; hint: string } };
 type Box = { top: number; left: number; width: number; height: number };
 // One tour across the pages: where each page's part starts, so the card shows one running count.
-const PARTS: Record<string, number> = { Welcome: 0, Passenger: 3, "Station master": 10, "Passenger again": 16, "My journeys": 19, "Usual delays": 22, "Station board": 26, "How it works": 28 };
-const TOTAL = 30;
+const PARTS: Record<string, number> = { Welcome: 0, Passenger: 4, "Station master": 11, "Passenger again": 17, "My journeys": 20, "Usual delays": 23, "Station board": 27, "How it works": 29 };
+const TOTAL = 31;
 const PAD = 6;
 
 export default function Coach({ steps, label, finish }: { steps: CoachStep[]; label: string; finish: ReactNode }) {

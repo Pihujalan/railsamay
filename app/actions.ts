@@ -27,7 +27,7 @@ export async function quickSignIn(role: QuickRole, next?: string) {
   const email = process.env[`DEMO_${QUICK[role]}_EMAIL`], password = process.env[`DEMO_${QUICK[role]}_PASSWORD`];
   if (!email || !password) return;
   const sb = await userClient();
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: "local" });
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) redirect(`/login?quick=failed`);
   redirect(next && (next.startsWith("/run/") || next.startsWith("/station")) ? safeNext(next) : role === "passenger" ? "/trains" : "/station");
@@ -49,7 +49,7 @@ export async function signUp(_: unknown, form: FormData) {
 
 export async function signOut() {
   const sb = await userClient();
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: "local" });
   redirect("/login");
 }
 
@@ -165,7 +165,7 @@ export async function startTour() {
   const email = process.env.DEMO_PASSENGER_EMAIL, password = process.env.DEMO_PASSENGER_PASSWORD;
   if (!email || !password) redirect("/login");
   const sb = await userClient();
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: "local" });
   const { data: auth, error } = await sb.auth.signInWithPassword({ email, password });
   if (error || !auth.user) redirect("/login?quick=failed");
   const db = adminClient();

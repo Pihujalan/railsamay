@@ -97,7 +97,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
         <Coach
           label="Station master"
           steps={[
-            { target: "train-list", text: "You are the station master at Jaipur. These are the trains at your station. Keep the replay picked for the tour." },
+            { target: "train-list", text: "You are the station master at Jaipur. This is the tour train, due at your station now." },
             { target: "kind", text: "Pick Arrival or Departure. The time is already filled in for you." },
             { target: "desk-form", text: "Your turn: tap Change time, set 11:15, and pick a reason if it asks. Then press Next.", act: true },
             { target: "impact", text: "Before you save, see how every later station moves." },
