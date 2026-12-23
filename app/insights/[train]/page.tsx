@@ -40,7 +40,7 @@ export default async function Insights({ params, searchParams }: { params: Promi
         <Coach
           label="Usual delays"
           steps={[
-            { target: "train-switch", text: "Switch to any of the six trains here." },
+            { target: "train-switch", text: "Each of the six trains has its own page. You can switch here after the tour." },
             { target: "bars", text: "Where this train usually loses time, from 28 days of real runs." },
             { target: "station-delays", text: "Open this for the usual delay at each station and the worst runs." },
             { target: "accuracy", text: "We tested the estimates on runs the model never saw. This is how close they got." },

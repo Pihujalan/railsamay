@@ -1,9 +1,11 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
-// A guided tour that holds the page until it ends: the page is dimmed and locked, only the ringed
-// element is lit, and only a step marked `act` lets you use it. It ends only on End tour or the last step.
+// A guided tour that holds the page until it ends: the page is dimmed and locked except the ringed
+// element and the tour card. On a look step, a link or submit inside the lit element moves the tour on
+// instead of leaving the page; a step marked `act` lets it work as normal. Ends on End tour, Esc or the last step.
 // `advanceOnClick` moves on when the lit element is used; `wait` holds Next until an event fires, then moves on.
 export type CoachStep = { target?: string; text: string; act?: boolean; advanceOnClick?: boolean; wait?: { event: string; hint: string } };
 type Box = { top: number; left: number; width: number; height: number };
@@ -16,6 +18,8 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
   const [seen, setSeen] = useState<string[]>([]);
   const [nudge, setNudge] = useState(0);
   const [key, setKey] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []); // nothing blocks the page before its code has loaded
   const router = useRouter();
   const pathname = usePathname();
   const step = steps[i];
@@ -53,27 +57,47 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
     }
   }, [seen, i, step, steps.length]);
 
-  // Light up the step's element and follow it every frame.
+  // Light up the step's element and follow it every frame (finding it again if the page re-renders).
   useEffect(() => {
     if (!open) return;
-    const el = step?.target ? document.querySelector<HTMLElement>(`[data-coach="${step.target}"]`) : null;
+    const sel = step?.target ? `[data-coach="${step.target}"]` : null;
+    let el = sel ? document.querySelector<HTMLElement>(sel) : null;
     if (!el) { setBox(null); return; }
     el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.5 ? "start" : "center", behavior: "smooth" });
     let frame = 0, prev = "";
     const tick = () => {
-      const r = el.getBoundingClientRect();
+      if (!el!.isConnected && sel) el = document.querySelector<HTMLElement>(sel) ?? el;
+      const r = el!.getBoundingClientRect();
       const k = `${r.top}|${r.left}|${r.width}|${r.height}`;
-      if (k !== prev) { prev = k; setBox({ top: r.top, left: r.left, width: r.width, height: r.height }); }
+      if (k !== prev) { prev = k; setBox(r.width && r.height ? { top: r.top, left: r.left, width: r.width, height: r.height } : null); }
       frame = requestAnimationFrame(tick);
     };
     tick();
     let t: ReturnType<typeof setTimeout> | undefined;
-    const onClick = () => { t = setTimeout(() => setI((x) => (x === i ? Math.min(x + 1, steps.length - 1) : x)), 450); };
-    if (step?.act && step.advanceOnClick) el.addEventListener("click", onClick);
-    return () => { cancelAnimationFrame(frame); el.removeEventListener("click", onClick); if (t) clearTimeout(t); };
+    const next = (delay: number) => { t = setTimeout(() => setI((x) => (x === i ? Math.min(x + 1, steps.length - 1) : x)), delay); };
+    const inLit = (n: EventTarget | null) => n instanceof Node && !!el?.contains(n);
+    // On a look step, keep the visitor on the page: a link, submit or form inside the lit element moves the tour on instead.
+    const onClick = (e: MouseEvent) => {
+      if (!inLit(e.target)) return;
+      if (step?.act) { if (step.advanceOnClick) next(450); return; }
+      const nav = (e.target as Element).closest("a[href], button, input[type=submit]") as HTMLElement | null;
+      const leaves = nav && (nav.tagName === "A" || ((nav as HTMLButtonElement).form && (nav as HTMLButtonElement).type === "submit"));
+      if (leaves) { e.preventDefault(); e.stopPropagation(); next(0); }
+    };
+    const onSubmit = (e: SubmitEvent) => { if (!step?.act && inLit(e.target)) { e.preventDefault(); e.stopPropagation(); next(0); } };
+    window.addEventListener("click", onClick, true);
+    window.addEventListener("submit", onSubmit, true);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("click", onClick, true); window.removeEventListener("submit", onSubmit, true); if (t) clearTimeout(t); };
   }, [i, open, step, steps.length]);
 
-  if (!open) return null;
+  // Esc always ends the tour.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { try { if (key) sessionStorage.removeItem(key); } catch {} setOpen(false); router.replace(pathname); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [key, pathname, router]);
+
+  if (!open || !mounted) return null;
   const last = i === steps.length - 1;
   const waiting = step?.wait && !seen.includes(step.wait.event);
   const end = () => { forget(); setOpen(false); router.replace(pathname); };
@@ -81,16 +105,17 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
   const hole = box ? { top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 } : null;
   const cardTop = box && box.top + box.height > window.innerHeight - 210 && box.top > 230;
 
-  return (
+  const missing = !!step?.target && !hole; // the lit element isn't on screen: block nothing rather than everything
+
+  return createPortal(
     <>
-      {/* The lock: four dimmed panels around the lit element, and a clear cover over it unless this step lets you use it. */}
-      {hole ? (
+      {/* The lock: four dimmed panels around the lit element; the element itself and the card stay usable. */}
+      {missing ? null : hole ? (
         <>
           <div className="coach-block" onClick={block} style={{ top: 0, left: 0, right: 0, height: Math.max(0, hole.top) }} />
           <div className="coach-block" onClick={block} style={{ top: hole.top + hole.height, left: 0, right: 0, bottom: 0 }} />
           <div className="coach-block" onClick={block} style={{ top: hole.top, left: 0, width: Math.max(0, hole.left), height: hole.height }} />
           <div className="coach-block" onClick={block} style={{ top: hole.top, left: hole.left + hole.width, right: 0, height: hole.height }} />
-          {!step?.act && <div className="coach-block clear" onClick={block} style={hole} />}
           <div className="coach-ring" aria-hidden="true" style={hole} />
         </>
       ) : (
@@ -109,6 +134,7 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
             : <button type="button" className="btn-primary" onClick={() => setI(i + 1)}>Next</button>}
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
