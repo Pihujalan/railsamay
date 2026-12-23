@@ -4,7 +4,7 @@ import Coach from "@/components/Coach";
 const flow = [
   { t: "Live feed", d: "Real times every hour" },
   { t: "Station staff", d: "One tap, plus a reason" },
-  { t: "Cascade", d: "Every later station updates" },
+  { t: "Later stations", d: "Each one updates by itself" },
   { t: "Passenger", d: "New time, the why, an alert" },
 ];
 

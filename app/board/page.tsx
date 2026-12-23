@@ -76,7 +76,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
                       <tr key={x.id} className={x.gone ? "opacity-80" : ""}>
                         <td><Link href={`/run/${x.id}?stop=${x.seq}&why=${x.seq}`} className="font-bold text-indigo-700 underline">{x.train}</Link><div className="subline">{x.name}{x.platform ? ` · PF ${x.platform}` : ""}</div></td>
                         <td className="tabular-nums">{fmt(x.sched)}</td>
-                        <td className="tabular-nums"><b>{fmt(x.exp)}</b>{(x.st === "reported" || x.st === "feed") && <div className="subline">live</div>}</td>
+                        <td className="tabular-nums"><b>{fmt(x.exp)}</b><div className="subline">{x.st === "reported" || x.st === "feed" ? "live" : "est."}</div></td>
                         <td>{x.status === "cancelled" ? <span className="status bad">Cancelled</span> : <span className={`status ${(x.delay ?? 0) <= 5 ? "ok" : ""}`}>{(x.delay ?? 0) <= 0 ? (x.delay ?? 0) < 0 ? `${-(x.delay ?? 0)} min early` : "On time" : `${x.delay} min late`}</span>}<div className="subline mt-1">{x.state}</div></td>
                       </tr>
                     ))}

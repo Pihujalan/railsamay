@@ -24,10 +24,10 @@ export default async function Station({ searchParams }: { searchParams: Promise<
 
   await sb.rpc("ensure_runs");
   const { data: runs } = await sb.from("train_runs").select("id, train, run_date, kind, replay_of, owner, created_at, trains(name)");
-  // Keep the desk short (and fast): every live run, but only the 3 newest replays plus the one the tour opened.
+  // Keep the desk short: the newest replay (or the one the tour opened), and live runs only for staff who can save on them.
   const replays = (runs ?? []).filter((r) => r.kind === "replay").sort((a: any, b: any) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
-  const keep = new Set(tourRun ? [tourRun] : replays.slice(0, 3).map((r) => r.id));
-  const shown = (runs ?? []).filter((r) => r.kind !== "replay" || keep.has(r.id));
+  const keep = new Set(tourRun ? [tourRun] : replays.slice(0, 1).map((r) => r.id));
+  const shown = (runs ?? []).filter((r) => (r.kind === "replay" ? keep.has(r.id) : !profile.demo));
   const rows = [];
   for (const r of shown) {
     const b = await loadRun(sb, r.id);
