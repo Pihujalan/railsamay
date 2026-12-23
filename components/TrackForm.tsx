@@ -16,13 +16,13 @@ export default function TrackForm({ trains, tourRun, startStop }: { trains: T[];
     <form className="search" onSubmit={(e) => { e.preventDefault(); if (run) router.push(`/run/${run}?stop=${stop}${run === tourRun ? "&tour=1" : ""}`); }}>
       <div className="field">
         <label htmlFor="tf-train" className="label">Train number or name</label>
-        <select id="tf-train" value={train} onChange={(e) => { const n = trains.find((x) => x.number === e.target.value)!; setTrain(n.number); setRun(n.runs[0]?.id ?? ""); setStop(n.stops.at(-1)?.seq ?? 0); }}>
+        <select id="tf-train" disabled={!!tourRun} value={train} onChange={(e) => { const n = trains.find((x) => x.number === e.target.value)!; setTrain(n.number); setRun(n.runs[0]?.id ?? ""); setStop(n.stops.at(-1)?.seq ?? 0); }}>
           {trains.map((x) => <option key={x.number} value={x.number}>{x.number} · {x.name}</option>)}
         </select>
       </div>
       <div className="field">
         <label htmlFor="tf-date" className="label">Journey date</label>
-        <select id="tf-date" value={run} onChange={(e) => setRun(e.target.value)}>
+        <select id="tf-date" disabled={!!tourRun} value={run} onChange={(e) => setRun(e.target.value)}>
           {(t?.runs ?? []).map((r) => <option key={r.id} value={r.id}>{new Date(r.date + "T12:00:00+05:30").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}{r.replay ? " (replay)" : ""}</option>)}
           {!t?.runs.length && <option value="">No run today</option>}
         </select>

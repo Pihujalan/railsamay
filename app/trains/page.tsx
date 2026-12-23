@@ -76,7 +76,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
           steps={[
             { target: "runs-today", text: "Today's trains, with where each one is now. You can open any of them from here." },
             { target: "replay-form", text: "Replay a real past day, so you can try the station desk any time." },
-            { target: "track-form", text: "Now track one: pick the train, date and your stop, then press Track train. For the tour, 12015 to Gandhinagar Jaipur on a real past day is picked.", act: true },
+            { target: "track-form", text: "Now track a train: pick your stop, then press Track train. For the tour, the train is 12015 on a real past day.", act: true },
           ]}
           finish={<span className="text-sm font-semibold text-slate-600">Press Track train to go on</span>}
         />

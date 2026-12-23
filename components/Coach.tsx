@@ -9,6 +9,9 @@ import { createPortal } from "react-dom";
 // `advanceOnClick` moves on when the lit element is used; `wait` holds Next until an event fires, then moves on.
 export type CoachStep = { target?: string; text: string; act?: boolean; advanceOnClick?: boolean; wait?: { event: string; hint: string } };
 type Box = { top: number; left: number; width: number; height: number };
+// One tour across the pages: where each page's part starts, so the card shows one running count.
+const PARTS: Record<string, number> = { Welcome: 0, Passenger: 3, "Station master": 10, "Passenger again": 16, "My journeys": 19, "Usual delays": 22, "Station board": 26, "How it works": 28 };
+const TOTAL = 30;
 const PAD = 6;
 
 export default function Coach({ steps, label, finish }: { steps: CoachStep[]; label: string; finish: ReactNode }) {
@@ -122,7 +125,7 @@ export default function Coach({ steps, label, finish }: { steps: CoachStep[]; la
         <div className="coach-block" onClick={block} style={{ inset: 0 }} />
       )}
       <div key={nudge} className={`coach-card ${nudge ? "coach-nudge" : ""}`} style={cardTop ? { top: 16, bottom: "auto" } : undefined} role="dialog" aria-modal="true" aria-label="Guided tour" aria-live="polite">
-        <small>{label} · {i + 1} of {steps.length}</small>
+        <small>Step {(PARTS[label] ?? 0) + i + 1} of {TOTAL} · {label}</small>
         <p>{step?.text}</p>
         <div className="coach-actions">
           <button type="button" className="coach-skip" onClick={end}>End tour</button>
