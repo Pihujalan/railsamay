@@ -4,6 +4,7 @@ import "./globals.css";
 import { signOut } from "./actions";
 import NavLink from "@/components/NavLink";
 import { currentUser } from "@/lib/supabase/server";
+import SubmitButton from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "RailSamay", description: "When your train arrives, and why it is late", manifest: "/manifest.json", icons: "/icon.svg" };
 export const viewport: Viewport = { themeColor: "#173d3b", width: "device-width", initialScale: 1 };
@@ -49,7 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {user ? (
                 <>
                   <span className="rolepill" title={profile?.email ?? ""}><i aria-hidden="true">{roleShort[role]}</i><span className="hidden sm:inline">{roleName[role]}</span><span className="sr-only sm:hidden">{roleName[role]}</span></span>
-                  <form action={signOut}><button className="btn-ghost">Sign out</button></form>
+                  <form action={signOut}><SubmitButton className="btn-ghost">Sign out</SubmitButton></form>
                 </>
               ) : (
                 <Link href="/login" className="btn-primary">Sign in</Link>

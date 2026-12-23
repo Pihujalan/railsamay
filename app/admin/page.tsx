@@ -5,6 +5,7 @@ import { liveTrainList } from "@/lib/railradar";
 import { todayIST } from "@/lib/run";
 import { decideRequest, removeAccess } from "../actions";
 import { currentUser } from "@/lib/supabase/server";
+import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +45,8 @@ export default async function Admin() {
             <span>{r.profiles?.email} · {r.station} · ID {r.employee_id} · <i>{r.status}</i></span>
             {r.status === "pending" && (
               <span className="flex gap-1">
-                <form action={decideRequest.bind(null, r.id, true)}><button className="btn-primary">Approve</button></form>
-                <form action={decideRequest.bind(null, r.id, false)}><button className="btn-ghost">Reject</button></form>
+                <form action={decideRequest.bind(null, r.id, true)}><SubmitButton className="btn-primary">Approve</SubmitButton></form>
+                <form action={decideRequest.bind(null, r.id, false)}><SubmitButton className="btn-ghost">Reject</SubmitButton></form>
               </span>
             )}
           </div>

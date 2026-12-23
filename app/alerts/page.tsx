@@ -4,6 +4,7 @@ import { markRead, removeTrip } from "../actions";
 import { fmt } from "@/lib/cascade";
 import { loadRun } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
+import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export default async function MyJourneys() {
                 </div>
                 <div className="flex gap-2">
                   <Link href={`/run/${tr.run_id}?stop=${tr.dest_seq}`} className="btn-ghost">View</Link>
-                  <form action={removeTrip.bind(null, tr.id)}><button className="btn-ghost" aria-label={`Stop watching ${tr.train_runs?.train}`}>Remove</button></form>
+                  <form action={removeTrip.bind(null, tr.id)}><SubmitButton className="btn-ghost" aria-label={`Stop watching ${tr.train_runs?.train}`}>Remove</SubmitButton></form>
                 </div>
               </div>
             ))}
@@ -56,7 +57,7 @@ export default async function MyJourneys() {
         <section className="panel workpanel" aria-labelledby="a-h">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 id="a-h" className="!mb-0">Alerts</h3>
-            {(notes ?? []).some((n) => !n.read_at) && <form action={markRead}><button className="btn-ghost">Mark all read</button></form>}
+            {(notes ?? []).some((n) => !n.read_at) && <form action={markRead}><SubmitButton className="btn-ghost">Mark all read</SubmitButton></form>}
           </div>
           {(notes ?? []).length === 0 && <p className="subline">No alerts yet.</p>}
           {(notes ?? []).map((n) => (

@@ -7,6 +7,7 @@ import { loadRun, nowMinutes } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
 import { liveTrainList } from "@/lib/railradar";
 import { weatherAlong } from "@/lib/weather";
+import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         { target: "why", text: "Each step that made it late or early, biggest first, with the likely cause." },
         { target: "alert-btn", text: "Watch a journey and you get an alert whenever its time changes." },
       ]}
-      finish={<form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><button className="btn-primary">Be the station master</button></form>}
+      finish={<form action={quickSignIn.bind(null, "station_master", `/station?run=${id}&tour=2`)}><SubmitButton className="btn-primary">Be the station master</SubmitButton></form>}
     />
   ) : tour === "3" ? (
     <Coach

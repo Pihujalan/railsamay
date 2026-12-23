@@ -1,4 +1,5 @@
 import { quickRoles, quickSignIn, type QuickRole } from "@/app/actions";
+import SubmitButton from "@/components/SubmitButton";
 
 const info: Record<QuickRole, { title: string; what: string }> = {
   passenger: { title: "Passenger", what: "Track a train" },
@@ -18,10 +19,10 @@ export default async function QuickSignIn({ failed, next }: { failed?: boolean; 
       {failed && <p className="text-sm font-bold text-rose-700" role="alert">That account could not sign in. Use email and password below.</p>}
       {roles.map((r) => (
         <form key={r} action={quickSignIn.bind(null, r, next)}>
-          <button className="btn-ghost w-full flex-col !items-start py-2 text-left">
+          <SubmitButton className="btn-ghost w-full flex-col !items-start py-2 text-left">
             <span>Sign in as {info[r].title}</span>
             <span className="text-xs font-normal text-slate-600">{info[r].what}</span>
-          </button>
+          </SubmitButton>
         </form>
       ))}
     </section>

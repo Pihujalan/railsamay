@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { startReplay } from "@/app/actions";
+import SubmitButton from "@/components/SubmitButton";
 
 type T = { number: string; name: string; stops: { seq: number; name: string }[]; dates: { date: string; synthetic: boolean }[] };
 
@@ -21,7 +22,7 @@ export default function ReplayForm({ trains }: { trains: T[] }) {
       <select name="upto" className="input" aria-label="Replay real times up to" key={`u${train}`} defaultValue={String(t?.stops[Math.floor((t?.stops.length ?? 2) / 2) - 1]?.seq ?? 1)}>
         {(t?.stops ?? []).slice(0, -1).map((s) => <option key={s.seq} value={s.seq}>Real times up to {s.name}</option>)}
       </select>
-      <button className="btn-primary">Start replay</button>
+      <SubmitButton className="btn-primary">Start replay</SubmitButton>
     </form>
   );
 }

@@ -5,6 +5,7 @@ import Coach from "@/components/Coach";
 import { fmt } from "@/lib/cascade";
 import { loadRun, nowMinutes, REASONS } from "@/lib/run";
 import { currentUser } from "@/lib/supabase/server";
+import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -102,7 +103,7 @@ export default async function Station({ searchParams }: { searchParams: Promise<
             { target: "confirm", text: "Press Confirm. Passengers further down the line get the new time at once." },
           ]}
           waitFor={{ event: "railsamay:saved", hint: "Press Confirm to go on" }}
-          finish={<form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><button className="btn-primary">Back to the passenger</button></form>}
+          finish={<form action={quickSignIn.bind(null, "passenger", `/run/${tourRun}?stop=KSG&why=KSG&tour=3`)}><SubmitButton className="btn-primary">Back to the passenger</SubmitButton></form>}
         />
       )}
       <StationDesk key={station} rows={rows} reasons={[...REASONS]} history={history} reviewer={!!profile.demo} initial={tourRun ? { kind: "dep", runId: tourRun } : undefined} />

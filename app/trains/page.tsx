@@ -6,6 +6,7 @@ import { fmt } from "@/lib/cascade";
 import { loadRun, nowMinutes, todayIST } from "@/lib/run";
 import { delayText, summarize } from "@/lib/summary";
 import { currentUser } from "@/lib/supabase/server";
+import SubmitButton from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
       <div className="intro flex flex-wrap items-end justify-between gap-2">
         <div><h1>Track your train</h1></div>
         <div className="flex items-center gap-3">
-          {profile?.demo && <form action={startTour}><button className="btn-primary">Take the guided tour</button></form>}
+          {profile?.demo && <form action={startTour}><SubmitButton className="btn-primary">Take the guided tour</SubmitButton></form>}
         </div>
       </div>
       <TrackForm trains={formTrains} />
@@ -99,7 +100,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         {replays.length > 0 && (
           <div className="space-y-1 text-sm">
             {replays.map((r: any) => <Link key={r.id} href={`/run/${r.id}`} className="block min-h-[44px] py-2 font-bold text-indigo-700 underline">{r.train} · {new Date(r.replay_of + "T12:00:00+05:30").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, started {new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" })}</Link>)}
-            <form action={resetReplays}><button className="btn-ghost text-rose-700">Reset my replays</button></form>
+            <form action={resetReplays}><SubmitButton className="btn-ghost text-rose-700">Reset my replays</SubmitButton></form>
           </div>
         )}
       </section>
