@@ -103,9 +103,9 @@ export default function RunView(p: Props) {
         return <span className={`status ${late ? "" : "ok"}`}>{delayText(sum.delay) || "On time"}{sum.live ? "" : " (est.)"}</span>;
       })();
 
-  function openWhy(seq: number) {
+  function openWhy(seq: number, always = false) {
     setWhySeq(seq);
-    if (typeof window !== "undefined" && window.innerWidth <= 760) setTimeout(() => whyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    if (typeof window !== "undefined" && (always || window.innerWidth <= 760)) setTimeout(() => whyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
   return (
@@ -141,7 +141,7 @@ export default function RunView(p: Props) {
           </div>
           <table className="route-table" data-coach="timetable">
             <thead>
-              <tr><th scope="col">Station</th><th scope="col">Sched.</th><th scope="col">Real / est.</th><th scope="col">Delay</th></tr>
+              <tr><th scope="col">Station</th><th scope="col">Expected</th><th scope="col">Actual</th><th scope="col">Difference</th></tr>
             </thead>
             <tbody>
               {p.results.map((r, i) => {
@@ -189,11 +189,11 @@ export default function RunView(p: Props) {
               </select>
               <h2 className="sr-only">{d.name}</h2>
               <div className="arrival-times mt-4">
-                <div className="sched"><small>Scheduled</small><div className="clock">{fmt(destSched)}</div></div>
-                <div className="expected"><small>{destReal ? "Actual" : "Expected"}</small><div className="clock">{fmt(destExp)}</div></div>
+                <div className="sched"><small>Expected</small><div className="clock">{fmt(destSched)}</div></div>
+                <div className="expected"><small>{destReal ? "Actual" : "Actual (est.)"}</small><div className="clock">{fmt(destExp)}</div></div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className={`late-big ${(destDelay ?? 0) <= 0 ? "good" : ""}`}>{destDelay === null ? "No estimate" : destDelay > 0 ? `${destDelay} min late` : destDelay < 0 ? `${-destDelay} min early` : "On time"}</span>
+                <button type="button" data-coach="difference" onClick={() => openWhy(dest, true)} aria-label={`See why: ${destDelay === null ? "no estimate" : destDelay > 0 ? `${destDelay} min late` : destDelay < 0 ? `${-destDelay} min early` : "on time"} at ${d.name}`} className={`late-big late-btn ${(destDelay ?? 0) <= 0 ? "good" : ""}`}>{destDelay === null ? "No estimate" : destDelay > 0 ? `${destDelay} min late` : destDelay < 0 ? `${-destDelay} min early` : "On time"} · why ›</button>
                 {d.range && !destReal && <span className="subline">usually {fmt(d.range.low)}–{fmt(d.range.high)}</span>}
               </div>
               <p className="subline mt-2">{destReal ? (destStatus === "reported" ? "Reported by staff" : "Live feed") : "Estimate"}</p>

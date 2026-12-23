@@ -70,7 +70,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
                 <h2 className="mb-2 text-base font-extrabold">{g.title}</h2>
                 <table className="board-table">
                   <caption className="sr-only">{g.title} at {name}</caption>
-                  <thead><tr><th scope="col" className="w-[38%]">Train</th><th scope="col">Sched.</th><th scope="col">Real / est.</th><th scope="col" className="w-[26%]">Status</th></tr></thead>
+                  <thead><tr><th scope="col" className="w-[38%]">Train</th><th scope="col">Expected</th><th scope="col">Actual</th><th scope="col" className="w-[26%]">Status</th></tr></thead>
                   <tbody>
                     {g.list.map((x) => (
                       <tr key={x.id} className={x.gone ? "opacity-80" : ""}>

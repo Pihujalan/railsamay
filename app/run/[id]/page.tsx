@@ -34,10 +34,11 @@ export default async function RunPage({ params, searchParams }: { params: Promis
     <Coach
       label="Passenger"
       steps={[
-        { target: "journey", text: "This is the train on its way. Real times from a past run of 12015." },
-        { target: "arrival", text: "Pick your stop here. You see the planned time and the time it will really reach." },
-        { target: "timetable", text: "Every station. Tap any delay to see why at that station." },
-        { target: "why", text: "Each step that made it late or early, biggest first, with the likely cause." },
+        { target: "arrival", text: "Your stop, Kishangarh: the expected time and the actual time, side by side. Change the stop here." },
+        { target: "difference", text: "Tap the difference to see what led to it." },
+        { target: "why", text: "What led to it: each step that made it late or early, biggest first, with the likely cause." },
+        { target: "journey", text: "Where the train is now. Real times from a past run of 12015." },
+        { target: "timetable", text: "Every station's expected and actual time. Tap any difference to see why there." },
         { target: "factors", text: "Tap Likely factors for the evidence: weather, slow stretches and spare minutes." },
         { target: "alert-btn", text: "Watch a journey and you get an alert whenever its time changes." },
       ]}

@@ -78,9 +78,10 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
         <Coach
           label="Welcome"
           steps={[
-            { target: "track-form", text: "Pick a train, a date and your stop, then press Track train." },
+            { target: "track-form", text: "Pick a train and your stop, then press Track train." },
             { target: "runs-today", text: "Every train running today. Search by number or station." },
             { target: "replay-form", text: "Replay a real past day, so you can try the station desk any time." },
+            { target: "request", text: "Station staff ask for access here. An admin approves it." },
           ]}
           finish={<Link href={`/run/${tourRun}?stop=KSG&tour=1`} className="btn-primary">Open a train</Link>}
         />
@@ -116,7 +117,7 @@ export default async function Trains({ searchParams }: { searchParams: Promise<{
           </div>
         )}
       </section>
-      {profile?.role === "passenger" && <p className="text-sm"><Link href="/request-role" className="text-indigo-700 underline">Station staff? Request access</Link></p>}
+      {profile?.role === "passenger" && <p className="text-sm" data-coach="request"><Link href="/request-role" className="text-indigo-700 underline">Station staff? Request access</Link></p>}
     </div>
   );
 }

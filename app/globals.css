@@ -151,6 +151,8 @@ button { cursor: pointer; }
 .arrival-times .sched .clock { color: #6b746a; padding-top: 7px; }
 .late-big { font-size: 14px; font-weight: 800; color: var(--amber); background: var(--amber-bg); padding: 6px 9px; border-radius: 4px; }
 .late-big.good { color: var(--green); background: var(--pale); }
+.late-btn { cursor: pointer; border: 1px solid currentColor; }
+.late-btn:hover { filter: brightness(.96); text-decoration: underline; }
 .why { padding: 18px 20px 16px; }
 .why h3 { margin: 0; font-size: 16px; font-weight: 800; }
 .why .lead { font-size: 13px; color: var(--muted); margin: 5px 0 12px; }
