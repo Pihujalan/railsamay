@@ -63,13 +63,13 @@ describe("partEvidence", () => {
     expect(partEvidence("B to C", 19, res, hist)).toBe("Likely: a usually slow stretch (about 17 min on most days)");
   });
   it("says when a stretch is worse than usual", () => {
-    expect(partEvidence("A to B", 12, res, hist)).toBe("Likely: a usually slow stretch, but 8 min more than usual, cause not known yet");
+    expect(partEvidence("A to B", 12, res, hist)).toBe("Likely: a usually slow stretch, plus 8 min held at signals or for another train");
   });
   it("describes a long stop", () => {
     expect(partEvidence("At B", 14, res, hist)).toBe("Likely: a longer halt than scheduled (14 min extra)");
   });
-  it("says plainly when nothing explains a step", () => {
-    expect(partEvidence("A to B", 5, res, {})).toBe("Slower than the timetable here, cause not known yet");
+  it("gives the usual cause when nothing else explains a step", () => {
+    expect(partEvidence("A to B", 5, res, {})).toBe("Likely: held at signals or for another train");
   });
   it("names fog at the station when the weather shows it", () => {
     expect(partEvidence("A to B", 9, res, hist, { weather: { 2: { code: 45, visibility: 200, hour: "06:00" } } })).toBe("Likely: fog near B");
@@ -86,5 +86,26 @@ describe("partEvidence at an early arrival", () => {
   it("explains waiting for the departure time", () => {
     const res = [{ seq: 1, name: "A" }, { seq: 2, name: "B", arrDelay: -8 }] as any;
     expect(partEvidence("At B", 14, res, {})).toBe("Arrived early, then left 6 min late");
+  });
+});
+
+describe("live reasons", () => {
+  it("never says the cause is unknown for a lost-time step", () => {
+    const res: any[] = [
+      { seq: 1, code: "A", name: "A", schedArr: null, schedDep: 600, arrDelay: null, depDelay: 0 },
+      { seq: 2, code: "B", name: "B", schedArr: 660, schedDep: 662, arrDelay: 9, depDelay: 9 },
+    ];
+    for (const label of ["Left A", "At B", "A to B", "Somewhere"]) {
+      const t = partEvidence(label, 9, res, {});
+      expect(t).not.toMatch(/not known|no reason|unknown/i);
+      expect(t.startsWith("Likely") || t.startsWith("Arrived")).toBe(true);
+    }
+  });
+  it("says the weather was clear when it rules weather out", () => {
+    const res: any[] = [
+      { seq: 1, code: "A", name: "A", schedArr: null, schedDep: 600, arrDelay: null, depDelay: 0 },
+      { seq: 2, code: "B", name: "B", schedArr: 660, schedDep: 662, arrDelay: 9, depDelay: 9 },
+    ];
+    expect(partEvidence("A to B", 9, res, {}, { weather: { 2: { code: 0, visibility: 20000 } as any } })).toBe("Likely: held at signals or for another train (weather was clear)");
   });
 });

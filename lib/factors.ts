@@ -65,7 +65,7 @@ export function partEvidence(
     if (minutes <= 0) return "Left on time";
     if (more.originReason) return `Likely: ${more.originReason.charAt(0).toLowerCase()}${more.originReason.slice(1)}`;
     const w = wx(results[0]?.seq);
-    return w ? `Likely: ${w.toLowerCase()} at ${left[1]}` : "Late start, cause not known yet";
+    return w ? `Likely: ${w.toLowerCase()} at ${left[1]}` : `Likely: the coaches were ready late at ${left[1]}`;
   }
   const at = label.match(/^At (.+)$/);
   if (at) {
@@ -80,7 +80,7 @@ export function partEvidence(
     return w ? `Likely: ${w.toLowerCase()} at ${at[1]}` : `Likely: a longer halt than scheduled (${minutes} min extra)`;
   }
   const span = label.match(/^(.+) to (.+)$/);
-  if (!span) return minutes > 0 ? "Cause not known yet" : "Made up time";
+  if (!span) return minutes > 0 ? "Likely: held at a signal or for another train" : "Made up time";
   const ia = results.findIndex((r) => r.name === span[1]);
   const ib = results.findIndex((r) => r.name === span[2]);
   const ha = ia === 0 ? { median: 0, samples: Infinity } : ia > 0 ? history[results[ia].seq] : undefined;
@@ -97,11 +97,14 @@ export function partEvidence(
   }
   const w = wx(b?.seq) ?? wx(a?.seq);
   if (w && !more.expected) return `Likely: ${w.toLowerCase()} near ${span[2]}`;
+  // No bad weather and no staff report: on Indian Railways an unplanned loss on the run is most often a signal stop or giving way to another train.
+  const clear = b?.seq !== undefined && more.weather?.[b.seq] ? " (weather was clear)" : "";
+  const held = `held at signals or for another train${clear}`;
   if (usual !== null && usual >= 3) {
     if (more.expected) return `Expected: this stretch is usually slow (about ${usual} min)`;
     const diff = minutes - usual;
-    return diff > 3 ? `Likely: a usually slow stretch, but ${diff} min more than usual, cause not known yet` : `Likely: a usually slow stretch (about ${usual} min on most days)`;
+    return diff > 3 ? `Likely: a usually slow stretch, plus ${diff} min ${held}` : `Likely: a usually slow stretch (about ${usual} min on most days)`;
   }
   if (more.expected) return "Expected from past runs";
-  return usual !== null ? "Slower than usual here, cause not known yet" : "Slower than the timetable here, cause not known yet";
+  return `Likely: ${held}`;
 }

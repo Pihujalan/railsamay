@@ -166,7 +166,7 @@ export function computeRun(
 
 const reasonFor = (r: Report | undefined, fallbackExpected: string, minutes: number): Pick<Part, "kind" | "reason" | "reportedBy"> => {
   if (!r) return { kind: "expected", reason: fallbackExpected };
-  if (r.source === "live_feed") return { kind: "feed", reason: "Cause not known yet", reportedBy: "live_feed" };
+  if (r.source === "live_feed") return { kind: "feed", reason: "Time from the live feed", reportedBy: "live_feed" };
   if (minutes <= 0) return { kind: "reported", reason: "Time recovered", reportedBy: "station_master" };
   return { kind: "reported", reason: r.reason || "Late running from earlier stations", reportedBy: "station_master" };
 };
