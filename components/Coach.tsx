@@ -44,7 +44,7 @@ export default function Coach({ steps, label, finish, waitFor }: { steps: CoachS
   return (
     <>
       {box && <div className="coach-ring" aria-hidden="true" style={{ top: box.top - 6, left: box.left - 6, width: box.width + 12, height: box.height + 12 }} />}
-      <div className="coach-card" role="dialog" aria-label="Guided tour" aria-live="polite">
+      <div className="coach-card" style={box && box.top + box.height > window.innerHeight - 210 && box.top > 230 ? { top: 16, bottom: "auto" } : undefined} role="dialog" aria-label="Guided tour" aria-live="polite">
         <small>{label} · {i + 1} of {steps.length}</small>
         <p>{steps[i]?.text}</p>
         <div className="coach-actions">
