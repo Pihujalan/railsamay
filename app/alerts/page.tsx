@@ -13,8 +13,8 @@ export default async function MyJourneys({ searchParams }: { searchParams: Promi
   const { tour } = await searchParams;
   const { sb, user } = await currentUser();
   const [{ data: notes }, { data: trips }] = await Promise.all([
-    sb.from("notifications").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(50),
-    sb.from("saved_trips").select("id, run_id, dest_seq, train_runs(train, run_date, kind, trains(name))").eq("user_id", user!.id),
+    sb.from("notifications").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(20),
+    sb.from("saved_trips").select("id, run_id, dest_seq, train_runs(train, run_date, kind, trains(name))").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(5),
   ]);
   const watched = await Promise.all(
     (trips ?? []).map(async (tr: any) => {

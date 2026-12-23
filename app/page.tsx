@@ -76,7 +76,6 @@ export default async function Home() {
           <p className="text-lg text-slate-600">Live trains through Jaipur, on real data.</p>
           <div className="flex flex-wrap gap-3">
             <form action={startTour}><SubmitButton className="btn-primary">Take the guided tour</SubmitButton></form>
-            <Link href="/login" className="btn-ghost">Sign in</Link>
           </div>
         </div>
         <div className="hidden md:block"><QuickSignIn /></div>

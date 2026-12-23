@@ -94,7 +94,7 @@ export default function RunView(p: Props) {
   const pill =
     p.run.status === "cancelled" ? <span className="status bad">Cancelled</span>
     : p.run.status === "diverted" ? <span className="status bad">Diverted</span>
-    : p.run.kind === "replay" ? <span className="status plain">{p.run.simulated ? "Simulation" : "Replay"}</span>
+    : p.run.kind === "replay" ? <span className="status plain">Replay</span>
     : p.run.status === "completed" ? <span className="status plain">Arrived</span>
     : !lastReal && p.nowMin !== null && p.nowMin < (first.schedDep ?? 0) ? <span className="status plain">Not started</span>
     : (() => {
@@ -196,7 +196,7 @@ export default function RunView(p: Props) {
                 <button type="button" data-coach="difference" onClick={() => openWhy(dest, true)} aria-label={`See why: ${destDelay === null ? "no estimate" : destDelay > 0 ? `${destDelay} min late` : destDelay < 0 ? `${-destDelay} min early` : "on time"} at ${d.name}`} className={`late-big late-btn ${(destDelay ?? 0) <= 0 ? "good" : ""}`}>{destDelay === null ? "No estimate" : destDelay > 0 ? `${destDelay} min late` : destDelay < 0 ? `${-destDelay} min early` : "On time"} · why ›</button>
                 {d.range && !destReal && <span className="subline">usually {fmt(d.range.low)}–{fmt(d.range.high)}</span>}
               </div>
-              <p className="subline mt-2">{destReal ? (destStatus === "reported" ? "Reported by staff" : "Live feed") : "Estimate"}</p>
+              <p className="subline mt-2">{destReal ? (destStatus === "reported" ? "Reported by staff" : p.run.kind === "replay" ? "Recorded on the day" : "Live feed") : "Estimate"}</p>
               <button
                 data-coach="alert-btn"
                 className={`${saved ? "btn-ghost" : "btn-primary"} mt-3 w-full`}
